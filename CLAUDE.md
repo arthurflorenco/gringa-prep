@@ -2,7 +2,7 @@
 
 # gringa-prep — guia rápido para agentes
 
-App de prática diária para entrevistas tech no exterior, **do zero ao nível júnior**. UI em **pt-BR**; todo o conteúdo existe em **EN e PT** (toggle por item, tecla `T`, padrão em Ajustes).
+App de prática diária para entrevistas tech no exterior, **do zero ao nível júnior**. **Inglês é a língua principal de toda a app** (interface, conteúdo, vídeos/voz); o PT é opcional: idioma da interface em Ajustes (`uiLang`, padrão `en`) e toggle EN | PT por item (tecla `T`, `contentLang`, padrão `en`). Rotas em inglês (`/library`, `/workshop`, `/jobs`…; as antigas em PT redirecionam no `next.config.ts`).
 Sem backend: tudo no browser (IndexedDB via Dexie). Open source (MIT), repo `arthurflorenco/gringa-prep`.
 
 ## Comandos
@@ -30,7 +30,11 @@ Sem backend: tudo no browser (IndexedDB via Dexie). Open source (MIT), repo `art
 | `content/sql/datasets.ts` · `src/lib/sql/*` | bases `shop`/`blog` (DDL+seed) · PGlite: `engine.ts` (roda e compara, usado no worker e nos testes), `worker.ts`, `run-sql.ts` |
 | `src/lib/speech.ts` · `src/components/speak-along.tsx` | pronúncia: `speechScript` (markdown → frases com `\|`), `pronunciationScripts` · ouvir frase a frase + gravar e comparar (MediaRecorder, em memória) |
 | `src/lib/grading/*` | correção local: `written.ts` (rubrica por palavras-chave + dicas STAR/muletas/idioma), `review.ts` (achados − 0,25×falsos), `term-options.ts` (escolha múltipla dos termos) |
-| `src/lib/db/index.ts` | Dexie: `cards`(FSRS), `attempts`, `sessions`, `settings` |
+| `content/jobs/*` · `src/lib/jobs/*` | Vagas: `skills.ts` (catálogo de skills → temas, padrões EN/PT), pacotes à medida (`prime-it.ts`, registados em `content/jobs/index.ts`) · `match.ts` (`analyzeJob`, `topicsForSkills`), `mock.ts` (plano de entrevista por fases, `interviewerLine`), `report.ts` (relatório), `actions.ts`, `use-job.ts` |
+| `src/components/jobs/*` · `src/app/jobs/**` | aba Jobs: lista + colar vaga (`/jobs`), preparação da vaga (`/jobs/job?id=`), entrevista simulada (`/jobs/interview?id=`) |
+| `content/workshop/*` · `src/lib/workshop/*` | Oficina (aprender codando, à freeCodeCamp): projetos por trilha (`html`, `js`, `react`, `sql`) em passos; helpers `step()`, `page()`, `upTo()` · `schema.ts`, `dom-runner.ts` (HTML via DOMParser + parser de CSS `css.ts`; React no documento com `render`/`click`/`typeInto`), `run.ts` (escolhe a sandbox), `progress.ts` (XP, níveis, desbloqueios, medalhas) |
+| `src/components/workshop/*` · `src/app/workshop/**` | mapa (`/workshop`) e projeto (`/workshop/[id]`: vídeo do passo (reel) → instruções, editor, testes, preview ao vivo/consola/tabela) |
+| `src/lib/db/index.ts` | Dexie: `cards`(FSRS), `attempts`, `sessions`, `settings`, `jobs` (vagas coladas), `mocks` (simulações), `workshop` (passos da Oficina feitos) |
 | `src/lib/db/actions.ts` | `ensureSession`, `recordAttempt`, settings, backup export/import/reset |
 | `src/lib/srs/index.ts` | wrapper ts-fsrs (`enable_short_term:false` → intervalos em dias) |
 | `src/lib/runner/` | `harness.ts` (sucrase + mini `expect`, `sleep`), `worker.ts`, `run-in-worker.ts` (timeout 5s) |
@@ -47,7 +51,7 @@ Sem backend: tudo no browser (IndexedDB via Dexie). Open source (MIT), repo `art
 ## Fluxo de dados
 `TodayView` → `ensureSession(day)` (cria 1×/dia, semana = max(calendário, tema mais avançado estudado): aula seguinte → reviews vencidas ≤10 → 3 termos (tema da aula primeiro) → 4 learn, ≤1 escrito [tema em foco + 1 tema "weak"] → prática: 1 para digitar (code/sql, alterna por dia) + 1 review → 1 behavioral) →
 o utilizador responde → `recordAttempt({itemId, day, rating 1–4, correct})` → grava attempt + reagenda card FSRS.
-Biblioteca (`/exercicio/[id]`): ao terminar segue sozinha para o próximo por fazer (`nextInLibrary`). "Feito hoje" = existe attempt com esse `day`. Item visto = tem card ou attempt. Aulas gravam attempt com `schedule:false` (sem card FSRS). `restartTrack(day)` muda `startDay` e refaz a sessão de hoje.
+Biblioteca (`/exercise/[id]`): ao terminar segue sozinha para o próximo por fazer (`nextInLibrary`). "Feito hoje" = existe attempt com esse `day`. Item visto = tem card ou attempt. Aulas gravam attempt com `schedule:false` (sem card FSRS). `restartTrack(day)` muda `startDay` e refaz a sessão de hoje.
 
 ## Receitas
 - **Aula nova**: objeto `kind: "lesson"` em `content/lessons/weekN.ts` (`body`, `keyPoints`, `pt{title,prompt,body,keyPoints}`) **e** o reel em `content/reels/weekN.ts` (obrigatório, 4–10 cenas).
@@ -62,6 +66,8 @@ Biblioteca (`/exercicio/[id]`): ao terminar segue sozinha para o próximo por fa
   `code` precisa de `starter`, `solution`, `tests[{name, code, hidden?}]` — os testes partilham escopo com o código e usam `expect`/`sleep`.
   CI exige: solution passa todos, starter falha. Evitar rejeições não tratadas nos testes (`p.catch(() => {})`).
 - **Ficheiro de conteúdo novo**: importar em `content/index.ts`.
+- **Projeto novo na Oficina** (trilhas `html`, `js`, `interview`, `react`, `next`, `sql`): em `content/workshop/<trilha>.ts`, um `ProjectDraft` com `start` e `steps` feitos com `step(en, pt, solution, testes [[nomeEN, nomePT, código]], dicas [[EN],[PT]], {check, ordered})`, exportado com `withVideos(projeto, videos.x)`. **Cada passo tem um vídeo** (reel de 2–4 cenas) em `content/workshop/videos-<trilha>.ts`, com os helpers `T` (título), `C` (código de exemplo — não a solução), `L` (lista), `F` (fluxo), `VS` (comparação), `Q` (quiz), `TF`: o que vamos fazer, porquê e como cai em entrevista; regras de beats iguais às aulas; depois `npm run reel:audio`. Testes de `js`/`interview`/`next` recebem também `source` (o texto do código, para verificar tipos). `solution` = código completo depois do passo (o passo seguinte parte dele). Testes por trilha: ver o topo de `src/lib/workshop/schema.ts`. SQL: sem testes; o resultado de `check` (ou da última instrução, que tem de ser SELECT) tem de bater com o da solução. CI (`tests/unit/workshop.test.ts`) exige: cada solução passa e o código do passo anterior falha. A ordem no array = ordem de desbloqueio.
+- **Pacote de vaga novo** (o utilizador cola a descrição e pede): criar as perguntas que faltam como exercícios normais (com tema, `pt`, `rubricKeys`) e `content/jobs/<empresa>.ts` (`JobPackInput`): `skills` (ids de `skills.ts`), 5 fases `hr`(pt) → `english` → `technical` → `practice` → `ask`, cada uma com `items` (ids de exercícios), `questionsToAsk`, `tips` e `pt`. Registar em `content/jobs/index.ts`. Não inventar factos sobre a empresa. Depois `npm run reel:audio` (gera a voz do entrevistador e as perguntas finais). content:check valida os ids.
 - **Página nova**: `src/app/<rota>/page.tsx` (server, `metadata`) + view client em `src/components/`; adicionar link em `site-header.tsx`.
 
 ## Convenções de UI
@@ -70,7 +76,7 @@ Biblioteca (`/exercicio/[id]`): ao terminar segue sozinha para o próximo por fa
 - Primitivos em `src/components/ui.tsx` (`Button`, `Card`, `Pill`, `Kbd`, `Label`). Markdown leve com `<Md>`.
 - Animação: `useEnter(deps)` + atributo `data-enter`; `pop(el)`. Respeitam reduced-motion.
 - Atalhos: `useHotkeys({ "1": fn, "mod+enter": fn, space: fn })`.
-- Strings de UI em `src/lib/i18n/pt.ts`.
+- Strings de UI: partilhadas em `src/lib/i18n/ui.ts` (`useT()`, `{ en, pt }`); pontuais com `const tr = useTr()` → `tr("English", "Português")` (`src/lib/use-ui-lang.ts`). Inglês primeiro, sempre. Textos gerados na lógica pura recebem `ui`/`lang` (ex.: `gradeWritten({ ui })`, `runStep(…, ui)`, `reasonPt` no SQL). Nomes de temas: `topicName(topic, lang)`; skills: `skillLabel(id, lang)`.
 - Nada de `Date`/`localStorage` no render do servidor: usar `useToday()` (null no SSR) e `useLiveQuery`.
 
 ## Next.js 16 — armadilhas
@@ -81,10 +87,12 @@ Biblioteca (`/exercicio/[id]`): ao terminar segue sozinha para o próximo por fa
 `package-lock.json`, `.next/`, `node_modules/` (exceto docs do Next), `next-env.d.ts`.
 
 ## Git
-- `main` = estável. Trabalhar em `dev` (ou `feat/*`) e abrir PR para `main`. Nunca commitar direto na `main`.
+- `main` = estável e publicada. Mudanças novas: branch `feat/*` (ou `dev`) e PR para a `main`. Só commitar direto na `main` se o utilizador pedir explicitamente.
 - Commits convencionais (`feat:`, `fix:`, `content:`, `docs:`).
+- Screenshots do README em `docs/screenshots/` (tirados do build de produção com uma base vazia, sem dados pessoais).
 
 ## Roadmap
+- Vagas: abrir o link da vaga exigiria servidor (CORS) — hoje cola-se o texto.
 - Conteúdo: aulas das semanas 3–8 (só as semanas 1–2 têm aulas) e mais exercícios de iniciante nas semanas 3–4.
 - F2: exercícios SQL com PGlite (joins, índices/EXPLAIN, RLS), mock interview ao fim de semana, conteúdo semanas 2–4.
-- F3: feedback por IA opcional (chave Anthropic do utilizador, rota `/api/grade`), semanas 5–8, Playwright e2e, UI em EN.
+- F3: feedback por IA opcional (chave Anthropic do utilizador, rota `/api/grade`), semanas 5–8, Playwright e2e.

@@ -7,13 +7,17 @@ import { Md } from "@/components/md";
 import { Button, Kbd, Label } from "@/components/ui";
 import { useHotkeys } from "@/lib/use-hotkeys";
 import { ReelPlayer } from "./reel-player";
+import { getContent } from "@/lib/content";
 import type { PlayerProps } from "./types";
 
 /**
  * Aula: abre em formato reel (cenas animadas + narração); dá para ler em texto.
  * "Entendi" marca como feita. Não entra na revisão espaçada.
  */
-export function LessonPlayer({ data, onDone, lang }: PlayerProps<Lesson>) {
+export function LessonPlayer({ data, itemId, onDone, lang, onLangChange }: PlayerProps<Lesson>) {
+  // O reel recebe as cenas em EN (com o `pt`) e localiza-as ele próprio, para o botão EN | PT funcionar a meio.
+  const raw = getContent().itemById.get(itemId);
+  const reel = raw?.type === "exercise" && raw.exercise.kind === "lesson" ? raw.exercise.reel : data.reel;
   const [mode, setMode] = useState<"reel" | "text">("reel");
   const finish = () => onDone({ rating: Rating.Good, correct: true, schedule: false });
   useHotkeys({ enter: mode === "text" && finish });
@@ -21,7 +25,7 @@ export function LessonPlayer({ data, onDone, lang }: PlayerProps<Lesson>) {
   if (mode === "reel")
     return (
       <div data-enter className="space-y-3">
-        <ReelPlayer scenes={data.reel} title={data.title} lang={lang} onFinish={finish} onReadText={() => setMode("text")} />
+        <ReelPlayer scenes={reel} title={data.title} lang={lang} onLangChange={onLangChange} onFinish={finish} onReadText={() => setMode("text")} />
         <p className="text-center font-mono text-[11px] text-faint">
           ← → {lang === "pt" ? "cenas" : "scenes"} · {lang === "pt" ? "espaço pausa" : "space pause"} · M {lang === "pt" ? "som" : "sound"} · T EN/PT
         </p>

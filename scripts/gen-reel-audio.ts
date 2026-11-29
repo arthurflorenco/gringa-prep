@@ -16,6 +16,10 @@ import { localize } from "../src/lib/content/localize";
 import { LANGS, type Lang, type Lesson } from "../src/lib/content/schema";
 import { AUDIO_EXT, VOICES, clipKey, splitBeats, type AudioManifest } from "../src/lib/reel-audio";
 import { pronunciationScripts } from "../src/lib/speech";
+import { getJobPacks } from "../src/lib/jobs";
+import { getWorkshop } from "../src/lib/workshop";
+import { localizeScenes } from "../src/lib/content/localize";
+import { askScripts, interviewerScripts } from "../src/lib/jobs/mock";
 
 const root = join(__dirname, "..");
 const outDir = join(root, "public", "reel-audio");
@@ -38,6 +42,14 @@ const wanted = new Map<string, { lang: Lang; text: string }>();
 for (const l of lessons) for (const lang of LANGS) for (const text of spoken(l, lang)) wanted.set(clipKey(lang, text), { lang, text });
 // Pronúncia: respostas-modelo, frases de entrevista e comentários de review, sempre em inglês.
 for (const text of pronunciationScripts(content)) wanted.set(clipKey("en", text), { lang: "en", text });
+// Vagas: o que o entrevistador diz (EN/PT) e as perguntas para fazer no fim (pronúncia EN).
+const packs = getJobPacks(content);
+for (const { lang, text } of interviewerScripts(content, packs)) wanted.set(clipKey(lang, text), { lang, text });
+for (const text of askScripts(packs)) wanted.set(clipKey("en", text), { lang: "en", text });
+// Oficina: o vídeo (reel) de cada passo, em EN e PT.
+for (const p of getWorkshop())
+  for (const st of p.steps)
+    for (const lang of LANGS) for (const sc of localizeScenes(st.video, lang)) for (const text of "why" in sc ? [sc.say, sc.why] : [sc.say]) wanted.set(clipKey(lang, text), { lang, text });
 
 const tmp = join(tmpdir(), "gringa-reel-audio");
 mkdirSync(tmp, { recursive: true });

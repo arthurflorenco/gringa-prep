@@ -5,7 +5,9 @@ import type { Lang, StudyItem } from "@/lib/content/schema";
 import type { Day } from "@/lib/date";
 import { getContent } from "@/lib/content";
 import { localize } from "@/lib/content/localize";
-import { t } from "@/lib/i18n/pt";
+import { useT } from "@/lib/i18n/ui";
+import { useUiLang } from "@/lib/use-ui-lang";
+import { topicName } from "@/lib/content/localize";
 import { Pill } from "@/components/ui";
 import { useEnter } from "@/lib/use-enter";
 import { useContentLang } from "@/lib/use-content-lang";
@@ -18,8 +20,10 @@ import { SqlPlayer } from "./sql-player";
 import { TermPlayer } from "./term-player";
 import { WrittenPlayer } from "./written-player";
 import type { DoneResult } from "./types";
+import { useTr } from "@/lib/use-ui-lang";
 
-function LangToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => void }) {
+export function LangToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => void }) {
+  const tr = useTr();
   return (
     <div className="ml-auto flex rounded-full border border-border p-0.5 font-mono text-[11px]" role="group" aria-label="Idioma">
       {(["en", "pt"] as const).map((l) => (
@@ -27,7 +31,7 @@ function LangToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
           key={l}
           onClick={() => onChange(l)}
           aria-pressed={lang === l}
-          title="Trocar idioma (T)"
+          title={tr("Switch language (T)", "Trocar idioma (T)")}
           className={`rounded-full px-2.5 py-0.5 uppercase transition-colors ${lang === l ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
         >
           {l}
@@ -37,17 +41,32 @@ function LangToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
   );
 }
 
-export function ItemPlayer({ item, day, onDone, badge }: { item: StudyItem; day: Day; onDone: (r: DoneResult) => void; badge?: string }) {
+export function ItemPlayer({
+  item,
+  day,
+  onDone,
+  badge,
+  initialLang,
+}: {
+  item: StudyItem;
+  day: Day;
+  onDone: (r: DoneResult) => void;
+  badge?: string;
+  /** Idioma em que o item abre (ex.: fase da entrevista em PT); o toggle continua a funcionar. */
+  initialLang?: Lang;
+}) {
   const globalLang = useContentLang();
-  const [override, setOverride] = useState<Lang | null>(null);
+  const [override, setOverride] = useState<Lang | null>(initialLang ?? null);
   const lang = override ?? globalLang;
+  const t = useT();
+  const uiLang = useUiLang();
   const ref = useEnter<HTMLDivElement>([item.id]);
 
   useHotkeys({ t: () => setOverride(lang === "en" ? "pt" : "en") });
 
   const topicSlug = item.type === "term" ? item.term.topic : item.exercise.topic;
   const topic = getContent().topicBySlug.get(topicSlug);
-  const common = { itemId: item.id, day, onDone, lang };
+  const common = { itemId: item.id, day, onDone, lang, onLangChange: setOverride };
   const ex = item.type === "exercise" ? localize(item.exercise, lang) : null;
 
   return (
@@ -55,7 +74,7 @@ export function ItemPlayer({ item, day, onDone, badge }: { item: StudyItem; day:
       <div data-enter className="flex flex-wrap items-center gap-2">
         {badge && <Pill tone="accent">{badge}</Pill>}
         <Pill>{item.type === "term" ? t.kinds.term : t.kinds[item.exercise.kind]}</Pill>
-        {topic && <span className="font-mono text-[11px] text-faint">{topic.name}</span>}
+        {topic && <span className="font-mono text-[11px] text-faint">{topicName(topic, uiLang)}</span>}
         {ex && <span className="font-mono text-[11px] text-faint">· ~{ex.estimatedMin} min</span>}
         <LangToggle lang={lang} onChange={setOverride} />
       </div>

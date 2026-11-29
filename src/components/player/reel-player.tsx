@@ -10,6 +10,7 @@ import { RATES, readReelPrefs, saveReelPrefs, type ReelPrefs } from "@/lib/narra
 import { audioContext, setSfxMuted, sfx } from "@/lib/reel-sfx";
 import { useHotkeys } from "@/lib/use-hotkeys";
 import { Button, Kbd } from "@/components/ui";
+import { localizeScenes } from "@/lib/content/localize";
 import { Inline, SceneView } from "./reel-scenes";
 import { useReelClock } from "./use-reel-clock";
 
@@ -147,19 +148,27 @@ interface Score {
 const EMPTY: Score = { xp: 0, combo: 0, best: 0, first: 0, total: 0 };
 
 export function ReelPlayer({
-  scenes,
+  scenes: rawScenes,
   title,
   lang,
   onFinish,
   onReadText,
+  onLangChange,
+  labels,
 }: {
+  /** Cenas em EN, com o bloco `pt` (o player localiza conforme `lang`). */
   scenes: ReelScene[];
   title: string;
   lang: Lang;
   onFinish: () => void;
   onReadText: () => void;
+  /** Mostra o botão EN | PT no vídeo; muda o idioma sem sair da cena. */
+  onLangChange?: (lang: Lang) => void;
+  /** Textos próprios (ex.: vídeo de um passo da Oficina em vez de "aula"). */
+  labels?: Partial<Record<Lang, Partial<(typeof copy)["en"]>>>;
 }) {
-  const c = copy[lang];
+  const c = { ...copy[lang], ...labels?.[lang] };
+  const scenes = useMemo(() => localizeScenes(rawScenes, lang), [rawScenes, lang]);
   const [phase, setPhase] = useState<Phase>("cover");
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -184,7 +193,8 @@ export function ReelPlayer({
     rate: prefs.rate,
     sound: prefs.sound,
     playing: phase === "play" && !paused,
-    runKey: `${idx}-${run}-${phase}`,
+    // Mudar de idioma recomeça a narração da cena atual no idioma novo.
+    runKey: `${idx}-${run}-${phase}-${lang}`,
   });
   // As cenas narradas revelam pelos beats do `say`; nas interativas já resolvidas fala-se o `why`.
   const timing = clock.timing;
@@ -263,8 +273,12 @@ export function ReelPlayer({
 
   /* Pausa congela também as animações GSAP em curso. */
   useEffect(() => {
-    if (paused) gsap.globalTimeline.pause();
-    else gsap.globalTimeline.resume();
+    if (paused) {
+      gsap.globalTimeline.pause();
+      // Se pausar a meio de uma transição (que usa blur), o ecrã fica nítido na mesma.
+      const el = stage.current;
+      if (el) gsap.set(el, { filter: "none", autoAlpha: 1 });
+    } else gsap.globalTimeline.resume();
     return () => void gsap.globalTimeline.resume();
   }, [paused]);
 
@@ -419,7 +433,7 @@ export function ReelPlayer({
               <button
                 onClick={() => updatePrefs({ ...prefs, rate: RATES[(RATES.indexOf(prefs.rate as 1) + 1) % RATES.length] })}
                 className="rounded-full px-2 py-1 font-mono text-[11px] text-muted hover:bg-surface-2 hover:text-fg"
-                title="Velocidade"
+                title={lang === "pt" ? "Velocidade" : "Speed"}
               >
                 {prefs.rate}×
               </button>
@@ -431,6 +445,21 @@ export function ReelPlayer({
               >
                 {prefs.sound ? "♪ on" : "♪ off"}
               </button>
+              {onLangChange && (
+                <div className="mr-0.5 flex rounded-full border border-border p-0.5 font-mono text-[10px]" role="group" aria-label="Language / idioma">
+                  {(["en", "pt"] as const).map((l) => (
+                    <button
+                      key={l}
+                      onClick={() => l !== lang && onLangChange(l)}
+                      aria-pressed={lang === l}
+                      title={l === "en" ? "Watch in English" : "Ver em português"}
+                      className={`rounded-full px-2 py-0.5 uppercase transition-colors ${lang === l ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 onClick={() => setPaused((p) => !p)}
                 className="rounded-full px-2 py-1 font-mono text-[11px] text-muted hover:bg-surface-2 hover:text-fg"
@@ -467,10 +496,15 @@ export function ReelPlayer({
               {blocked && open ? <p className="text-[15px] text-accent">{c.answer}</p> : <Caption text={narrated} t={clock.t} timing={timing} />}
             </div>
           </div>
+          {/* Pausado: o ecrã fica nítido (pausa-se para ler); só um indicador discreto no canto. */}
           {paused && (
-            <div className="pointer-events-none absolute inset-0 grid place-items-center bg-bg/30 backdrop-blur-[2px]">
-              <span className="rounded-full bg-fg px-4 py-2 font-mono text-xs text-bg">❚❚</span>
-            </div>
+            <button
+              onClick={() => setPaused(false)}
+              className="absolute bottom-24 right-4 rounded-full bg-fg/90 px-3 py-1 font-mono text-[11px] text-bg shadow"
+              title={c.pause}
+            >
+              ❚❚ {lang === "pt" ? "pausado · ▶" : "paused · ▶"}
+            </button>
           )}
         </>
       )}

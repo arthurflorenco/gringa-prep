@@ -1,3 +1,4 @@
+import type { DatasetName } from "@content/sql/datasets";
 import type { SqlRunResult } from "./engine";
 
 /**
@@ -7,7 +8,10 @@ import type { SqlRunResult } from "./engine";
 let worker: Worker | null = null;
 let seq = 0;
 
-export function runSql(input: { dataset: "shop" | "blog"; sql: string; solution: string; ordered: boolean }, timeoutMs = 8000): Promise<SqlRunResult> {
+export function runSql(
+  input: { dataset: DatasetName; sql: string; solution: string; ordered: boolean; mode?: "query" | "script"; check?: string },
+  timeoutMs = 8000,
+): Promise<SqlRunResult> {
   worker ??= new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
   const w = worker;
   const id = ++seq;

@@ -3,6 +3,7 @@
 import CodeMirror from "@uiw/react-codemirror";
 import { javascript } from "@codemirror/lang-javascript";
 import { PostgreSQL, sql } from "@codemirror/lang-sql";
+import { html } from "@codemirror/lang-html";
 import { EditorView, keymap } from "@codemirror/view";
 import { Prec } from "@codemirror/state";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
@@ -30,6 +31,8 @@ const highlight = HighlightStyle.define([
   { tag: [tags.typeName, tags.className], color: "#8fb8d6" },
   { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "#e8d9b5" },
   { tag: [tags.operator, tags.punctuation], color: "#a39d91" },
+  { tag: [tags.tagName], color: "#e0805e" },
+  { tag: [tags.attributeName, tags.propertyName], color: "#d9b26f" },
 ]);
 
 export default function CodeEditor({
@@ -43,7 +46,7 @@ export default function CodeEditor({
   onChange?: (v: string) => void;
   onRun?: () => void;
   readOnly?: boolean;
-  language?: "ts" | "sql";
+  language?: "ts" | "tsx" | "sql" | "html";
 }) {
   // ⌘/Ctrl+Enter corre os testes em vez de inserir uma linha.
   const runKeys = Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => (onRun?.(), true) }]));
@@ -53,9 +56,9 @@ export default function CodeEditor({
       onChange={onChange}
       readOnly={readOnly}
       theme={theme}
-      extensions={[runKeys, language === "sql" ? sql({ dialect: PostgreSQL }) : javascript({ typescript: true }), syntaxHighlighting(highlight), EditorView.lineWrapping]}
+      extensions={[runKeys, language === "sql" ? sql({ dialect: PostgreSQL }) : language === "html" ? html() : javascript({ typescript: true, jsx: language === "tsx" }), syntaxHighlighting(highlight), EditorView.lineWrapping]}
       basicSetup={{ foldGutter: false, highlightActiveLineGutter: !readOnly, highlightActiveLine: !readOnly, autocompletion: true }}
-      aria-label="Editor de código"
+      aria-label="Code editor"
     />
   );
 }

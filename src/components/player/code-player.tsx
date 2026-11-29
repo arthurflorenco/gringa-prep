@@ -12,6 +12,7 @@ import { useHotkeys } from "@/lib/use-hotkeys";
 import { pop } from "@/lib/use-enter";
 import { AutoResult } from "./auto-result";
 import type { PlayerProps } from "./types";
+import { useTr } from "@/lib/use-ui-lang";
 
 const CodeEditor = dynamic(() => import("./code-editor"), {
   ssr: false,
@@ -19,6 +20,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), {
 });
 
 export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExercise>) {
+  const tr = useTr();
   const draftKey = `draft:${itemId}`;
   const [code, setCode] = useState(() => (typeof window === "undefined" ? data.starter : (localStorage.getItem(draftKey) ?? data.starter)));
   const [running, setRunning] = useState(false);
@@ -66,20 +68,20 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
         <CodeEditor value={code} onChange={setCode} onRun={() => void run()} />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={run} disabled={running}>
-            {running ? "A correr…" : "Correr testes"} <Kbd>⌘↵</Kbd>
+            {running ? tr("Running…", "A correr…") : tr("Run tests", "Correr testes")} <Kbd>⌘↵</Kbd>
           </Button>
           {hintsShown < data.hints.length && !solved && (
             <Button variant="ghost" onClick={() => setHintsShown((n) => n + 1)}>
-              Dica ({hintsShown + 1}/{data.hints.length})
+              {tr("Hint", "Dica")} ({hintsShown + 1}/{data.hints.length})
             </Button>
           )}
           {!solved && !gaveUp && runs > 0 && (
             <Button variant="ghost" onClick={() => setGaveUp(true)}>
-              Desisto — mostrar solução
+              {tr("I give up — show solution", "Desisto — mostrar solução")}
             </Button>
           )}
           <Button variant="ghost" className="ml-auto" onClick={() => setCode(data.starter)}>
-            Recomeçar
+            {tr("Reset", "Recomeçar")}
           </Button>
         </div>
         {hintsShown > 0 && (
@@ -96,7 +98,7 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
       {result && (
         <div data-enter className="space-y-3 rounded-xl border border-border p-4">
           <div className="flex items-center justify-between">
-            <Label>testes</Label>
+            <Label>{tr("tests", "testes")}</Label>
             <span className="font-mono text-[11px] text-faint">
               {result.results.filter((r) => r.passed).length}/{data.tests.length} · {result.durationMs}ms
             </span>
@@ -121,7 +123,7 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
 
       {solved && (
         <div ref={successRef} className="rounded-xl bg-success-soft p-4 text-sm text-success">
-          <strong>Todos os testes passaram.</strong> Agora explica a tua solução em voz alta, em inglês: complexidade e casos-limite.
+          <strong>{tr("All tests passed.", "Todos os testes passaram.")}</strong> {tr("Now explain your solution out loud, in English: complexity and edge cases.", "Agora explica a tua solução em voz alta, em inglês: complexidade e casos-limite.")}
         </div>
       )}
 
@@ -129,7 +131,7 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
         <>
           <details data-enter open={gaveUp} className="rounded-xl border border-border p-4">
             <summary className="cursor-pointer list-none font-mono text-[11px] uppercase tracking-[0.12em] text-faint">
-              solução de referência
+              {tr("reference solution", "solução de referência")}
             </summary>
             <div className="mt-3 space-y-3">
               <CodeEditor value={data.solution} readOnly />
@@ -141,7 +143,7 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
       )}
       {!solved && !gaveUp && runs === 0 && (
         <div className="flex gap-2 text-xs text-faint">
-          <Pill>{data.tests.filter((t) => !t.hidden).length} testes visíveis</Pill>
+          <Pill>{data.tests.filter((t) => !t.hidden).length} {tr("visible tests", "testes visíveis")}</Pill>
           <Pill>{data.tests.filter((t) => t.hidden).length} ocultos</Pill>
         </div>
       )}

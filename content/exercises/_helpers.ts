@@ -46,7 +46,7 @@ export function review(
   topic: string,
   id: string,
   difficulty: 1 | 2 | 3,
-  language: "ts" | "tsx" | "js" | "sql",
+  language: "ts" | "tsx" | "js" | "sql" | "yaml" | "dockerfile",
   code: string[],
   issues: ReviewIssue[],
   en: ReviewText,

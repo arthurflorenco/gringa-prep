@@ -18,22 +18,28 @@ import { exercises as fillJs } from "./exercises/fill-js";
 import { exercises as fillBackend } from "./exercises/fill-backend";
 import { exercises as quality } from "./exercises/quality";
 import { exercises as careerJunior } from "./exercises/career-junior";
+import { exercises as devops } from "./exercises/devops";
+import { exercises as postgresAdvanced } from "./exercises/postgres-advanced";
+import { exercises as interviewConsultancy } from "./exercises/interview-consultancy";
 import { lessons as week1 } from "./lessons/week1";
 import { lessons as week2 } from "./lessons/week2";
 import { lessons as week4 } from "./lessons/week4";
 import { lessons as week5 } from "./lessons/week5";
 import { lessons as week7 } from "./lessons/week7";
 import { lessons as week8 } from "./lessons/week8";
+import { lessons as devopsLessons } from "./lessons/devops";
 import { reels as reelsWeek1 } from "./reels/week1";
 import { reels as reelsWeek2 } from "./reels/week2";
 import { reels as reelsWeek4 } from "./reels/week4";
 import { reels as reelsWeek5 } from "./reels/week5";
 import { reels as reelsWeek7 } from "./reels/week7";
 import { reels as reelsWeek8 } from "./reels/week8";
+import { reels as reelsDevops } from "./reels/devops";
 import { terms as legacyTerms } from "./glossary/terms";
 import { terms as basicTerms } from "./glossary/basics";
 import { terms as backendTerms } from "./glossary/backend";
 import { terms as aiTerms } from "./glossary/ai";
+import { terms as devopsTerms } from "./glossary/devops";
 import { legacyPt, legacyTermLinesPt } from "./translations/pt";
 import { topics } from "./topics";
 import { rubricKeys } from "./grading/rubric-keys";
@@ -43,7 +49,7 @@ import type { ExerciseInput, LegacyExerciseInput, LegacyTermInput, LessonDraftIn
 const withPt = (list: LegacyExerciseInput[]) => list.map((e) => ({ ...e, pt: legacyPt[e.id] }) as ExerciseInput);
 
 /** Cada aula recebe o seu reel (content/reels/). Aula sem reel falha na validação. */
-const reels = { ...reelsWeek1, ...reelsWeek2, ...reelsWeek4, ...reelsWeek5, ...reelsWeek7, ...reelsWeek8 };
+const reels = { ...reelsWeek1, ...reelsWeek2, ...reelsWeek4, ...reelsWeek5, ...reelsWeek7, ...reelsWeek8, ...reelsDevops };
 const withReel = (list: LessonDraftInput[]) => list.map((l) => ({ ...l, reel: reels[l.id] }) as ExerciseInput);
 
 const withLinePt = (list: LegacyTermInput[]) => list.map((t) => ({ ...t, interviewLinePt: legacyTermLinesPt[t.id] }) as TermInput);
@@ -56,7 +62,7 @@ const withKeys = (list: ExerciseInput[]) =>
 export const rawContent = {
   topics,
   exercises: withKeys([
-    ...withReel([...week1, ...week2, ...week4, ...week5, ...week7, ...week8]),
+    ...withReel([...week1, ...week2, ...week4, ...week5, ...week7, ...week8, ...devopsLessons]),
     ...basicsWeb,
     ...basicsJs,
     ...withPt([...jsEventLoop, ...jsClosures, ...jsData, ...career, ...frontendCore, ...backendSecurity]),
@@ -72,6 +78,9 @@ export const rawContent = {
     ...fillBackend,
     ...quality,
     ...careerJunior,
+    ...devops,
+    ...postgresAdvanced,
+    ...interviewConsultancy,
   ]),
-  terms: [...basicTerms, ...withLinePt(legacyTerms), ...backendTerms, ...aiTerms],
+  terms: [...basicTerms, ...withLinePt(legacyTerms), ...backendTerms, ...aiTerms, ...devopsTerms],
 };

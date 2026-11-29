@@ -10,7 +10,8 @@ import type { Lang } from "@/lib/content/schema";
 import { useContentLang } from "@/lib/use-content-lang";
 import { weekFor } from "@/lib/daily/build-session";
 import { parseDay, streak } from "@/lib/date";
-import { t } from "@/lib/i18n/pt";
+import { useT } from "@/lib/i18n/ui";
+import { useTr, useUiLang, type Tr } from "@/lib/use-ui-lang";
 import { useToday } from "@/lib/use-today";
 import { useEnter } from "@/lib/use-enter";
 import { Button, Kbd, Label } from "@/components/ui";
@@ -18,9 +19,9 @@ import { ItemPlayer } from "@/components/player/item-player";
 
 const SECTION_ORDER: Section[] = ["lesson", "review", "terms", "learn", "practice", "speak"];
 
-function greeting(d: Date) {
+function greeting(d: Date, tr: Tr) {
   const h = d.getHours();
-  return h < 12 ? "Bom dia" : h < 19 ? "Boa tarde" : "Boa noite";
+  return h < 12 ? tr("Good morning", "Bom dia") : h < 19 ? tr("Good afternoon", "Boa tarde") : tr("Good evening", "Boa noite");
 }
 
 function itemMinutes(id: string) {
@@ -37,6 +38,9 @@ function itemTitle(id: string, lang: Lang) {
 export function TodayView() {
   const day = useToday();
   const lang = useContentLang();
+  const t = useT();
+  const tr = useTr();
+  const uiLang = useUiLang();
   const content = getContent();
 
   useEffect(() => {
@@ -64,7 +68,7 @@ export function TodayView() {
   const listRef = useEnter<HTMLDivElement>([!!session, current === null]);
 
   if (!day || !session || !doneToday) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-surface-2/60" aria-label="A carregar" />;
+    return <div className="h-64 animate-pulse rounded-2xl bg-surface-2/60" aria-label={tr("Loading", "A carregar")} />;
   }
 
   const open = (id: string) => {
@@ -89,7 +93,7 @@ export function TodayView() {
             key={current}
             item={item}
             day={day}
-            badge={entry.section === "review" ? "revisão" : undefined}
+            badge={entry.section === "review" ? tr("review", "revisão") : undefined}
             onDone={async (r) => {
               await recordAttempt({ itemId: current, day, ...r });
               const next = entries.slice(idx + 1).find((e) => !done.has(e.itemId) && e.itemId !== current) ??
@@ -106,7 +110,7 @@ export function TodayView() {
   // ---------- Visão geral do dia ----------
   const week = startDay ? weekFor(startDay, day) : 1;
   const date = parseDay(day);
-  const dateLabel = date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const dateLabel = date.toLocaleDateString(uiLang === "pt" ? "pt-PT" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
   const days = streak(activeDays ?? [], day);
   const grouped = SECTION_ORDER.map((s) => ({ section: s, items: entries.filter((e) => e.section === s) })).filter((g) => g.items.length);
   const allDone = pending.length === 0;
@@ -119,26 +123,26 @@ export function TodayView() {
     <div ref={listRef} className="space-y-10">
       <section data-enter className="space-y-5">
         <Label>
-          {dateLabel} · semana {week}/8
+          {dateLabel} · {tr("week", "semana")} {week}/8
         </Label>
         <h1 className="font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">
           {allDone ? (
             <>
-              Feito por hoje. <span className="italic text-muted">Até amanhã.</span>
+              {tr("Done for today.", "Feito por hoje.")} <span className="italic text-muted">{tr("See you tomorrow.", "Até amanhã.")}</span>
             </>
           ) : (
             <>
-              {greeting(new Date())}. <span className="italic text-muted">Vamos treinar.</span>
+              {greeting(new Date(), tr)}. <span className="italic text-muted">{tr("Let's practise.", "Vamos treinar.")}</span>
             </>
           )}
         </h1>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-xs text-muted">
           <span>
-            <span className="text-fg">{completed}</span>/{total} feitos
+            <span className="text-fg">{completed}</span>/{total} {tr("done", "feitos")}
           </span>
-          {!allDone && <span>~{minutesLeft} min restantes</span>}
+          {!allDone && <span>~{minutesLeft} {tr("min left", "min restantes")}</span>}
           <span>
-            <span className={days > 0 ? "text-accent" : ""}>{days}</span> {days === 1 ? "dia seguido" : "dias seguidos"}
+            <span className={days > 0 ? "text-accent" : ""}>{days}</span> {days === 1 ? tr("day streak", "dia seguido") : tr("day streak", "dias seguidos")}
           </span>
         </div>
         <div className="h-1 overflow-hidden rounded-full bg-surface-2">
@@ -172,7 +176,7 @@ export function TodayView() {
                       className={`grid size-5 shrink-0 place-items-center rounded-full border text-[10px] ${
                         isDone ? "border-success bg-success text-bg" : "border-border-strong"
                       }`}
-                      aria-label={isDone ? "feito" : "por fazer"}
+                      aria-label={isDone ? tr("done", "feito") : tr("to do", "por fazer")}
                     >
                       {isDone ? "✓" : ""}
                     </span>
@@ -188,7 +192,7 @@ export function TodayView() {
 
       {allDone && nextExtra && (
         <section data-enter className="rounded-2xl border border-dashed border-border-strong p-6 text-center">
-          <p className="mb-4 text-sm text-muted">Ainda tens energia? Mais um não faz mal.</p>
+          <p className="mb-4 text-sm text-muted">{tr("Still got energy? One more won't hurt.", "Ainda tens energia? Mais um não faz mal.")}</p>
           <Button
             onClick={async () => {
               await addExtraToSession(day, nextExtra.id);
@@ -201,7 +205,7 @@ export function TodayView() {
       )}
 
       <p data-enter className="text-center text-xs text-faint">
-        Atalhos: <Kbd>1</Kbd>–<Kbd>4</Kbd> responder · <Kbd>↵</Kbd> continuar · <Kbd>⌘↵</Kbd> corrigir/correr
+        {tr("Shortcuts:", "Atalhos:")} <Kbd>1</Kbd>–<Kbd>4</Kbd> {tr("answer", "responder")} · <Kbd>↵</Kbd> {tr("continue", "continuar")} · <Kbd>⌘↵</Kbd> {tr("check/run", "corrigir/correr")}
       </p>
     </div>
   );
@@ -220,13 +224,14 @@ function FocusMode({
   onExit: () => void;
   player: React.ReactNode;
 }) {
+  const tr = useTr();
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-4">
         <button onClick={onExit} className="font-mono text-xs text-muted transition-colors hover:text-fg">
-          ← sessão
+          ← {tr("session", "sessão")}
         </button>
-        <div className="flex flex-1 gap-1" aria-label={`Item ${idx + 1} de ${entries.length}`}>
+        <div className="flex flex-1 gap-1" aria-label={`${idx + 1}/${entries.length}`}>
           {entries.map((e, i) => (
             <span
               key={e.itemId}

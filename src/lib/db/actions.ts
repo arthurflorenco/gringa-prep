@@ -121,16 +121,22 @@ export interface Backup {
   attempts: unknown[];
   sessions: unknown[];
   settings: unknown[];
+  jobs?: unknown[];
+  mocks?: unknown[];
+  workshop?: unknown[];
 }
 
 export async function exportBackup(): Promise<Backup> {
-  const [cards, attempts, sessions, settings] = await Promise.all([
+  const [cards, attempts, sessions, settings, jobs, mocks, workshop] = await Promise.all([
     db.cards.toArray(),
     db.attempts.toArray(),
     db.sessions.toArray(),
     db.settings.toArray(),
+    db.jobs.toArray(),
+    db.mocks.toArray(),
+    db.workshop.toArray(),
   ]);
-  return { app: "gringa-prep", version: 1, exportedAt: new Date().toISOString(), cards, attempts, sessions, settings };
+  return { app: "gringa-prep", version: 1, exportedAt: new Date().toISOString(), cards, attempts, sessions, settings, jobs, mocks, workshop };
 }
 
 const reviveDates = <T extends Record<string, unknown>>(row: T, keys: string[]): T => {
@@ -141,16 +147,19 @@ const reviveDates = <T extends Record<string, unknown>>(row: T, keys: string[]):
 
 export async function importBackup(data: unknown) {
   const b = data as Partial<Backup>;
-  if (b?.app !== "gringa-prep" || b.version !== 1) throw new Error("Ficheiro de backup inválido.");
-  await db.transaction("rw", db.cards, db.attempts, db.sessions, db.settings, async () => {
-    await Promise.all([db.cards.clear(), db.attempts.clear(), db.sessions.clear(), db.settings.clear()]);
+  if (b?.app !== "gringa-prep" || b.version !== 1) throw new Error("Invalid backup file. · Ficheiro de backup inválido.");
+  await db.transaction("rw", [db.cards, db.attempts, db.sessions, db.settings, db.jobs, db.mocks, db.workshop], async () => {
+    await Promise.all([db.cards.clear(), db.attempts.clear(), db.sessions.clear(), db.settings.clear(), db.jobs.clear(), db.mocks.clear(), db.workshop.clear()]);
     await db.cards.bulkPut((b.cards ?? []).map((r) => reviveDates(r as Record<string, unknown>, ["due", "last_review"])) as never);
     await db.attempts.bulkPut((b.attempts ?? []).map((r) => reviveDates(r as Record<string, unknown>, ["createdAt"])) as never);
     await db.sessions.bulkPut((b.sessions ?? []).map((r) => reviveDates(r as Record<string, unknown>, ["createdAt"])) as never);
     await db.settings.bulkPut((b.settings ?? []) as never);
+    await db.jobs.bulkPut((b.jobs ?? []).map((r) => reviveDates(r as Record<string, unknown>, ["createdAt"])) as never);
+    await db.mocks.bulkPut((b.mocks ?? []).map((r) => reviveDates(r as Record<string, unknown>, ["startedAt", "finishedAt"])) as never);
+    await db.workshop.bulkPut((b.workshop ?? []).map((r) => reviveDates(r as Record<string, unknown>, ["completedAt"])) as never);
   });
 }
 
 export async function resetAll() {
-  await Promise.all([db.cards.clear(), db.attempts.clear(), db.sessions.clear(), db.settings.clear()]);
+  await Promise.all([db.cards.clear(), db.attempts.clear(), db.sessions.clear(), db.settings.clear(), db.jobs.clear(), db.mocks.clear(), db.workshop.clear()]);
 }

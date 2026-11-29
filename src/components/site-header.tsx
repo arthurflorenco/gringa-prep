@@ -2,18 +2,29 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { t } from "@/lib/i18n/pt";
-
-const links = [
-  { href: "/", label: t.nav.today },
-  { href: "/biblioteca", label: t.nav.library },
-  { href: "/glossario", label: t.nav.glossary },
-  { href: "/progresso", label: t.nav.progress },
-  { href: "/ajustes", label: t.nav.settings },
-] as const;
+import { useEffect } from "react";
+import { useT } from "@/lib/i18n/ui";
+import { useTr, useUiLang } from "@/lib/use-ui-lang";
+import { migrateToEnglish } from "@/lib/use-content-lang";
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const t = useT();
+  const lang = useUiLang();
+  // Uma vez: a app passou a ser em inglês por omissão.
+  useEffect(() => migrateToEnglish(), []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  const links = [
+    { href: "/", label: t.nav.today },
+    { href: "/library", label: t.nav.library },
+    { href: "/workshop", label: t.nav.workshop },
+    { href: "/jobs", label: t.nav.jobs },
+    { href: "/glossary", label: t.nav.glossary },
+    { href: "/progress", label: t.nav.progress },
+    { href: "/settings", label: t.nav.settings },
+  ];
   return (
     <header className="sticky top-0 z-20 border-b border-border/70 bg-bg/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-5">
@@ -40,4 +51,9 @@ export function SiteHeader() {
       </div>
     </header>
   );
+}
+
+export function FooterNote() {
+  const tr = useTr();
+  return <>{tr("gringa-prep · open source · your data stays in this browser", "gringa-prep · open source · os teus dados ficam só neste navegador")}</>;
 }

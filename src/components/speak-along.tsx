@@ -5,6 +5,7 @@ import { timingFor } from "@/lib/reel-audio";
 import { speak, stopNarration } from "@/lib/narrator";
 import { sentencesOf, speechScript } from "@/lib/speech";
 import { Label } from "@/components/ui";
+import { useTr } from "@/lib/use-ui-lang";
 
 const RATES = [0.75, 1] as const;
 
@@ -12,7 +13,8 @@ const RATES = [0.75, 1] as const;
  * Treino de pronúncia: o texto em inglês frase a frase, com áudio natural (Kokoro) por frase,
  * e gravação da própria voz para comparar logo a seguir. Tudo fica em memória — nada é guardado.
  */
-export function SpeakAlong({ text, label = "ouve e repete em voz alta", compact = false }: { text: string; label?: string; compact?: boolean }) {
+export function SpeakAlong({ text, label, compact = false }: { text: string; label?: string; compact?: boolean }) {
+  const tr = useTr();
   const script = useMemo(() => speechScript(text), [text]);
   const sentences = useMemo(() => sentencesOf(script), [script]);
   const timing = useMemo(() => timingFor("en", script), [script]);
@@ -107,7 +109,7 @@ export function SpeakAlong({ text, label = "ouve e repete em voz alta", compact 
       setRecording(i);
       setMicError(null);
     } catch {
-      setMicError("Não consegui usar o microfone — verifica a permissão do navegador.");
+      setMicError(tr("Couldn't use the microphone — check the browser permission.", "Não consegui usar o microfone — verifica a permissão do navegador."));
     }
   };
 
@@ -122,7 +124,7 @@ export function SpeakAlong({ text, label = "ouve e repete em voz alta", compact 
   return (
     <div className={`space-y-3 rounded-2xl border border-border bg-surface ${compact ? "p-3" : "p-4"}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <Label>🗣 {label}</Label>
+        <Label>🗣 {label ?? tr("listen and repeat out loud", "ouve e repete em voz alta")}</Label>
         <div className="ml-auto flex items-center gap-1">
           {RATES.map((r) => (
             <button
@@ -138,27 +140,27 @@ export function SpeakAlong({ text, label = "ouve e repete em voz alta", compact 
             onClick={() => (playing === "all" ? stopAll() : play("all"))}
             className="rounded-full border border-border px-3 py-1 font-mono text-[11px] text-muted hover:border-border-strong hover:text-fg"
           >
-            {playing === "all" ? "■ parar" : "▶ tudo"}
+            {playing === "all" ? tr("■ stop", "■ parar") : tr("▶ all", "▶ tudo")}
           </button>
         </div>
       </div>
       <ol className="space-y-1">
         {sentences.map((s, i) => (
           <li key={i} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 transition-colors ${playing === i || recording === i ? "bg-accent-soft/60" : ""}`}>
-            <button onClick={() => (playing === i ? stopAll() : play(i))} className="mt-0.5 shrink-0 font-mono text-xs text-accent" title="Ouvir esta frase" aria-label="Ouvir">
+            <button onClick={() => (playing === i ? stopAll() : play(i))} className="mt-0.5 shrink-0 font-mono text-xs text-accent" title={tr("Play this sentence", "Ouvir esta frase")} aria-label={tr("Play", "Ouvir")}>
               {playing === i ? "■" : "▶"}
             </button>
             <span className="flex-1 text-[15px] leading-relaxed">{s}</span>
             <button
               onClick={() => void record(i)}
               className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[11px] ${recording === i ? "animate-pulse bg-danger text-bg" : "text-muted hover:text-fg"}`}
-              title={recording === i ? "Parar e comparar" : "Gravar a minha voz"}
+              title={recording === i ? tr("Stop and compare", "Parar e comparar") : tr("Record my voice", "Gravar a minha voz")}
             >
-              {recording === i ? "■ parar" : "🎙"}
+              {recording === i ? tr("■ stop", "■ parar") : "🎙"}
             </button>
             {takes[i] && (
-              <button onClick={() => playMine(takes[i])} className="shrink-0 font-mono text-[11px] text-success" title="Ouvir a minha gravação">
-                ▶ eu
+              <button onClick={() => playMine(takes[i])} className="shrink-0 font-mono text-[11px] text-success" title={tr("Play my recording", "Ouvir a minha gravação")}>
+                {tr("▶ me", "▶ eu")}
               </button>
             )}
           </li>
@@ -167,7 +169,7 @@ export function SpeakAlong({ text, label = "ouve e repete em voz alta", compact 
       {micError ? (
         <p className="text-xs text-danger">{micError}</p>
       ) : (
-        !compact && <p className="text-xs text-faint">Ouve a frase, grava-te (🎙) e compara: toca o modelo e depois a tua voz. Nada é guardado.</p>
+        !compact && <p className="text-xs text-faint">{tr("Listen, record yourself (🎙) and compare: the model plays, then your voice. Nothing is saved.", "Ouve a frase, grava-te (🎙) e compara: toca o modelo e depois a tua voz. Nada é guardado.")}</p>
       )}
     </div>
   );

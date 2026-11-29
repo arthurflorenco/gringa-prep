@@ -16,4 +16,6 @@ export interface PlayerProps<T> {
   day: Day;
   onDone: (r: DoneResult) => void;
   lang: Lang;
+  /** Muda o idioma deste item (botão EN | PT dentro dos vídeos). */
+  onLangChange?: (lang: Lang) => void;
 }

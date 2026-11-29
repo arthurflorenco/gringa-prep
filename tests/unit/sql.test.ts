@@ -8,7 +8,7 @@ describe("sql compare", () => {
   it("ignores column names and (unless ordered) row order; normalizes numerics", () => {
     const exp = { columns: ["n", "total"], rows: [["Ana", "10.50"], ["Bia", 3]] };
     expect(compareResults({ columns: ["a", "b"], rows: [["Bia", "3.00"], ["Ana", 10.5]] }, exp, false).ok).toBe(true);
-    expect(compareResults({ columns: ["a", "b"], rows: [["Bia", 3], ["Ana", 10.5]] }, exp, true).reason).toMatch(/ordem/);
+    expect(compareResults({ columns: ["a", "b"], rows: [["Bia", 3], ["Ana", 10.5]] }, exp, true).reason).toMatch(/order/);
     expect(compareResults({ columns: ["a"], rows: [["Ana"], ["Bia"]] }, exp, false).ok).toBe(false);
   });
 });

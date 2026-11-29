@@ -11,9 +11,11 @@ import { pop } from "@/lib/use-enter";
 import { AutoResult } from "./auto-result";
 import { SpeakAlong } from "@/components/speak-along";
 import type { PlayerProps } from "./types";
+import { useTr } from "@/lib/use-ui-lang";
 
 /** Termo técnico: escolhe a definição certa (corrigido automaticamente), depois a frase de entrevista. */
 export function TermPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Term>) {
+  const tr = useTr();
   const { terms, topicBySlug } = getContent();
   const { options, answerIndex } = useMemo(() => termOptions(data, terms, lang, (s) => topicBySlug.get(s)?.area), [data, terms, lang, topicBySlug]);
   const [picked, setPicked] = useState<number | null>(null);
@@ -30,7 +32,7 @@ export function TermPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Term
   return (
     <div className="space-y-6">
       <div data-enter className="space-y-2">
-        <Label>termo técnico</Label>
+        <Label>{tr("technical term", "termo técnico")}</Label>
         <h2 className="font-serif text-5xl leading-tight tracking-tight">{data.term}</h2>
         <p className="text-sm text-muted">{lang === "pt" ? "Qual é a definição certa?" : "Which definition is right?"}</p>
       </div>
@@ -62,12 +64,12 @@ export function TermPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Term
       {picked !== null && (
         <div ref={resultRef} className="space-y-4">
           <div data-enter className="border-l-2 border-accent pl-4">
-            <Label>numa entrevista</Label>
+            <Label>{tr("in an interview", "numa entrevista")}</Label>
             <p className="mt-1.5 font-serif text-xl italic leading-snug">“{data.interviewLine}”</p>
             {lang === "pt" && <p className="mt-1 text-sm text-muted">{data.interviewLinePt}</p>}
           </div>
           <div data-enter>
-            <SpeakAlong text={data.interviewLine} label="ouve, grava-te e compara" compact />
+            <SpeakAlong text={data.interviewLine} label={tr("listen, record yourself and compare", "ouve, grava-te e compara")} compact />
           </div>
           <AutoResult
             itemId={itemId}

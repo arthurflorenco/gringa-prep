@@ -8,7 +8,9 @@ export interface QueryResult {
 export interface SqlCheck {
   ok: boolean;
   /** Mensagem curta do que está diferente (vazia quando ok). */
+  /** Em inglês. */
   reason: string;
+  reasonPt: string;
 }
 
 /** Normaliza valores: números (incl. numeric em string) comparam pelo valor; datas em ISO. */
@@ -24,9 +26,13 @@ const key = (row: unknown[]) => JSON.stringify(row.map(norm));
 
 export function compareResults(user: QueryResult, expected: QueryResult, ordered: boolean): SqlCheck {
   if (user.columns.length !== expected.columns.length)
-    return { ok: false, reason: `Devolveste ${user.columns.length} coluna(s); esperava-se ${expected.columns.length} (${expected.columns.join(", ")}).` };
+    return {
+      ok: false,
+      reason: `You returned ${user.columns.length} column(s); expected ${expected.columns.length} (${expected.columns.join(", ")}).`,
+      reasonPt: `Devolveste ${user.columns.length} coluna(s); esperava-se ${expected.columns.length} (${expected.columns.join(", ")}).`,
+    };
   if (user.rows.length !== expected.rows.length)
-    return { ok: false, reason: `Devolveste ${user.rows.length} linha(s); esperava-se ${expected.rows.length}.` };
+    return { ok: false, reason: `You returned ${user.rows.length} row(s); expected ${expected.rows.length}.`, reasonPt: `Devolveste ${user.rows.length} linha(s); esperava-se ${expected.rows.length}.` };
   const a = user.rows.map(key);
   const b = expected.rows.map(key);
   if (!ordered) {
@@ -36,8 +42,10 @@ export function compareResults(user: QueryResult, expected: QueryResult, ordered
   for (let i = 0; i < a.length; i++) {
     if (a[i] !== b[i]) {
       const sameSet = [...a].sort().join() === [...b].sort().join();
-      return { ok: false, reason: sameSet && ordered ? "As linhas estão certas, mas a ordem não — falta ORDER BY?" : `A linha ${i + 1} não bate com o esperado.` };
+      return sameSet && ordered
+        ? { ok: false, reason: "The rows are right but the order isn't — missing ORDER BY?", reasonPt: "As linhas estão certas, mas a ordem não — falta ORDER BY?" }
+        : { ok: false, reason: `Row ${i + 1} doesn't match the expected result.`, reasonPt: `A linha ${i + 1} não bate com o esperado.` };
     }
   }
-  return { ok: true, reason: "" };
+  return { ok: true, reason: "", reasonPt: "" };
 }

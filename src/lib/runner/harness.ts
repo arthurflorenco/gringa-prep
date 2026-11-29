@@ -52,6 +52,9 @@ export function expect(actual: unknown) {
         : fail(`Expected ${fmt(actual)} to contain ${fmt(item)}`)),
     toHaveLength: (n: number) =>
       void ((actual as { length?: number })?.length === n || fail(`Expected length ${n}, received ${(actual as { length?: number })?.length}`)),
+    toMatch: (re: RegExp | string) =>
+      void ((typeof re === "string" ? String(actual).includes(re) : re.test(String(actual))) || fail(`Expected ${fmt(actual)} to match ${String(re)}`)),
+    toBeGreaterThan: (n: number) => void ((actual as number) > n || fail(`Expected ${fmt(actual)} to be greater than ${n}`)),
     toBeCloseTo: (exp: number, digits = 2) =>
       void (Math.abs((actual as number) - exp) < 10 ** -digits / 2 || fail(`Expected ≈${exp}, received ${fmt(actual)}`)),
     toThrow: (msg?: string) => {
@@ -96,12 +99,13 @@ export async function runTests(source: string, tests: CodeTest[], perTestTimeout
 
   let fns: Array<() => Promise<void>>;
   try {
-    const factory = new Function("expect", "sleep", "console", "exports", "module", "require", program);
+    // `source`: o código tal como foi escrito (os tipos de TS somem em runtime; testes de tipos leem o texto).
+    const factory = new Function("expect", "sleep", "console", "exports", "module", "require", "source", program);
     const mod = { exports: {} };
     const noRequire = (name: string) => {
       throw new Error(`Imports are not available here ("${name}")`);
     };
-    fns = factory(expect, sleep, fakeConsole, mod.exports, mod, noRequire);
+    fns = factory(expect, sleep, fakeConsole, mod.exports, mod, noRequire, source);
   } catch (e) {
     return { ok: false, results: [], logs, fatal: `${(e as Error).name}: ${(e as Error).message}`, durationMs: Date.now() - started };
   }

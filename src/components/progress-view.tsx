@@ -6,6 +6,8 @@ import { getContent } from "@/lib/content";
 import { addDays, endOfDay, parseDay, streak } from "@/lib/date";
 import { useToday } from "@/lib/use-today";
 import { Label } from "@/components/ui";
+import { useTr, useUiLang } from "@/lib/use-ui-lang";
+import { topicName } from "@/lib/content/localize";
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
@@ -22,6 +24,8 @@ export function ProgressView() {
   const attempts = useLiveQuery(() => db.attempts.toArray(), []);
   const cards = useLiveQuery(() => db.cards.toArray(), []);
   const content = getContent();
+  const tr = useTr();
+  const uiLang = useUiLang();
 
   if (!day || !attempts || !cards) return <div className="h-64 animate-pulse rounded-2xl bg-surface-2/60" />;
 
@@ -49,20 +53,20 @@ export function ProgressView() {
   return (
     <div className="space-y-10">
       <header className="space-y-3">
-        <Label>progresso</Label>
-        <h1 className="font-serif text-5xl tracking-tight">Constância ganha.</h1>
+        <Label>{tr("progress", "progresso")}</Label>
+        <h1 className="font-serif text-5xl tracking-tight">{tr("Consistency wins.", "Constância ganha.")}</h1>
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="dias seguidos" value={days} />
-        <Stat label="respostas" value={attempts.length} />
-        <Stat label="acerto" value={`${accuracy}%`} hint="Bom ou Fácil" />
-        <Stat label="revisões amanhã" value={dueTomorrow} />
+        <Stat label={tr("day streak", "dias seguidos")} value={days} />
+        <Stat label={tr("answers", "respostas")} value={attempts.length} />
+        <Stat label={tr("accuracy", "acerto")} value={`${accuracy}%`} hint={tr("Good or Easy", "Bom ou Fácil")} />
+        <Stat label={tr("reviews tomorrow", "revisões amanhã")} value={dueTomorrow} />
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-medium">Últimos 14 dias</h2>
-        <div className="flex h-32 items-end gap-1.5 rounded-2xl border border-border bg-surface p-4" role="img" aria-label="Respostas por dia nos últimos 14 dias">
+        <h2 className="text-sm font-medium">{tr("Last 14 days", "Últimos 14 dias")}</h2>
+        <div className="flex h-32 items-end gap-1.5 rounded-2xl border border-border bg-surface p-4" role="img" aria-label={tr("Answers per day in the last 14 days", "Respostas por dia nos últimos 14 dias")}>
           {perDay.map(({ d, n }) => (
             <div key={d} className="group relative flex h-full flex-1 flex-col justify-end">
               <div
@@ -70,7 +74,7 @@ export function ProgressView() {
                 style={{ height: n ? `${Math.max(8, (n / max) * 100)}%` : "4px" }}
               />
               <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-1.5 py-0.5 font-mono text-[10px] text-bg opacity-0 transition-opacity group-hover:opacity-100">
-                {parseDay(d).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })} · {n}
+                {parseDay(d).toLocaleDateString(uiLang === "pt" ? "pt-PT" : "en-GB", { day: "numeric", month: "short" })} · {n}
               </span>
             </div>
           ))}
@@ -78,14 +82,14 @@ export function ProgressView() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-medium">Por tema</h2>
+        <h2 className="text-sm font-medium">{tr("By topic", "Por tema")}</h2>
         <ul className="space-y-3 rounded-2xl border border-border bg-surface p-5">
           {byTopic.map(({ topic, total, seen, strong }) => (
             <li key={topic.slug} className="space-y-1.5">
               <div className="flex items-baseline justify-between gap-4 text-sm">
-                <span>{topic.name}</span>
+                <span>{topicName(topic, uiLang)}</span>
                 <span className="font-mono text-[11px] text-faint">
-                  {strong}/{total} sólidos · {seen} vistos
+                  {strong}/{total} {tr("solid", "sólidos")} · {seen} {tr("seen", "vistos")}
                 </span>
               </div>
               <div className="flex h-1.5 overflow-hidden rounded-full bg-surface-2">

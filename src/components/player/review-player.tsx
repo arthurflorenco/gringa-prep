@@ -10,16 +10,18 @@ import { useHotkeys } from "@/lib/use-hotkeys";
 import { getContent } from "@/lib/content";
 import { AutoResult } from "./auto-result";
 import type { PlayerProps } from "./types";
+import { useTr } from "@/lib/use-ui-lang";
 
-const KIND_LABEL: Record<ReviewExercise["issues"][number]["kind"], string> = {
-  bug: "bug",
-  security: "segurança",
-  performance: "performance",
-  readability: "legibilidade",
+const KIND_LABEL: Record<ReviewExercise["issues"][number]["kind"], [string, string]> = {
+  bug: ["bug", "bug"],
+  security: ["security", "segurança"],
+  performance: ["performance", "performance"],
+  readability: ["readability", "legibilidade"],
 };
 
 /** Code review: clica nas linhas com problema; depois vê o que achou, o que faltou e o comentário a dizer. */
 export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<ReviewExercise>) {
+  const tr = useTr();
   const [flagged, setFlagged] = useState<number[]>([]);
   const [grade, setGrade] = useState<ReviewGrade | null>(null);
   const lines = data.code.split("\n");
@@ -40,7 +42,7 @@ export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Re
         </div>
         {!grade && (
           <p className="text-xs text-faint">
-            Clica nas linhas que comentarias no PR ({data.issues.length} {data.issues.length === 1 ? "problema" : "problemas"} escondidos). Marcar linhas boas tira pontos.
+            {tr("Click the lines you'd comment on in the PR", "Clica nas linhas que comentarias no PR")} ({data.issues.length} {data.issues.length === 1 ? tr("hidden issue", "problema escondido") : tr("hidden issues", "problemas escondidos")}). {tr("Flagging good lines costs points.", "Marcar linhas boas tira pontos.")}
           </p>
         )}
       </div>
@@ -70,11 +72,11 @@ export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Re
               </button>
               {grade && issue && (
                 <div className="mx-3 my-1.5 rounded-lg bg-bg/90 px-3 py-2 font-sans text-[13px] leading-relaxed text-fg">
-                  <Pill tone={issue.kind === "security" ? "danger" : issue.kind === "bug" ? "accent" : "neutral"}>{KIND_LABEL[issue.kind]}</Pill>{" "}
+                  <Pill tone={issue.kind === "security" ? "danger" : issue.kind === "bug" ? "accent" : "neutral"}>{tr(...KIND_LABEL[issue.kind])}</Pill>{" "}
                   <Md className="mt-1 text-[13px]">{issue.comment}</Md>
                 </div>
               )}
-              {grade && state === "false" && <div className="mx-3 my-1 font-sans text-xs text-danger">Esta linha estava boa.</div>}
+              {grade && state === "false" && <div className="mx-3 my-1 font-sans text-xs text-danger">{tr("This line was fine.", "Esta linha estava boa.")}</div>}
             </div>
           );
         })}
@@ -83,20 +85,20 @@ export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Re
       {!grade ? (
         <div data-enter className="flex items-center gap-3">
           <Button variant="primary" onClick={submit} disabled={!flagged.length}>
-            Enviar revisão <Kbd>⌘↵</Kbd>
+            {tr("Submit review", "Enviar revisão")} <Kbd>⌘↵</Kbd>
           </Button>
-          <span className="text-xs text-faint">{flagged.length} linhas marcadas</span>
+          <span className="text-xs text-faint">{flagged.length} {tr("lines flagged", "linhas marcadas")}</span>
         </div>
       ) : (
         <div className="space-y-4">
           <div data-enter className="text-sm">
-            Achaste <strong>{grade.found.length}</strong> de {data.issues.length}
-            {grade.falsePositives.length > 0 && <span className="text-danger"> · {grade.falsePositives.length} linha(s) boa(s) marcada(s)</span>}
+            {tr("You found", "Achaste")} <strong>{grade.found.length}</strong> {tr("of", "de")} {data.issues.length}
+            {grade.falsePositives.length > 0 && <span className="text-danger"> · {grade.falsePositives.length} {tr("good line(s) flagged", "linha(s) boa(s) marcada(s)")}</span>}
           </div>
           <div data-enter className="space-y-2">
-            <Label>diz o comentário em inglês, como farias no PR / na entrevista</Label>
+            <Label>{tr("say the comment in English, as you would in the PR / interview", "diz o comentário em inglês, como farias no PR / na entrevista")}</Label>
             {enIssues.map((iss) => (
-              <SpeakAlong key={iss.line} text={iss.comment} label={`linha ${iss.line}`} compact />
+              <SpeakAlong key={iss.line} text={iss.comment} label={`${tr("line", "linha")} ${iss.line}`} compact />
             ))}
           </div>
           <AutoResult
@@ -105,7 +107,7 @@ export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Re
             rating={grade.rating}
             onContinue={() => onDone({ rating: grade.rating, correct: grade.score >= 0.6, answer: flagged.join(",") })}
           />
-          {lang === "pt" && <p className="text-xs text-faint">Os comentários acima estão em inglês de propósito — treina a dizê-los.</p>}
+          {lang === "pt" && <p className="text-xs text-faint">{tr("The comments above are in English on purpose — practise saying them.", "Os comentários acima estão em inglês de propósito — treina a dizê-los.")}</p>}
         </div>
       )}
     </div>

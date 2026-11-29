@@ -13,6 +13,7 @@ import { Button, Kbd, Label } from "@/components/ui";
 import { useHotkeys } from "@/lib/use-hotkeys";
 import { AutoResult } from "./auto-result";
 import type { PlayerProps } from "./types";
+import { useTr } from "@/lib/use-ui-lang";
 
 const CodeEditor = dynamic(() => import("./code-editor"), {
   ssr: false,
@@ -21,6 +22,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), {
 
 /** SQL de verdade: a query corre no Postgres do browser e é comparada com o resultado esperado. */
 export function SqlPlayer({ data, itemId, day, onDone }: PlayerProps<SqlExercise>) {
+  const tr = useTr();
   const draftKey = `draft:${itemId}`;
   const [sql, setSql] = useState(() => (typeof window === "undefined" ? data.starter : (localStorage.getItem(draftKey) ?? data.starter)));
   const [running, setRunning] = useState(false);
@@ -69,16 +71,16 @@ export function SqlPlayer({ data, itemId, day, onDone }: PlayerProps<SqlExercise
         {!solved && !gaveUp && (
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" onClick={() => void run()} disabled={running || !sql.trim()}>
-              {running ? "A correr…" : "Correr"} <Kbd>⌘↵</Kbd>
+              {running ? tr("Running…", "A correr…") : tr("Run", "Correr")} <Kbd>⌘↵</Kbd>
             </Button>
             {data.hints.length > hints && (
               <Button variant="ghost" onClick={() => setHints((h) => h + 1)}>
-                Dica ({hints}/{data.hints.length})
+                {tr("Hint", "Dica")} ({hints}/{data.hints.length})
               </Button>
             )}
             {runs > 0 && (
               <Button variant="ghost" onClick={() => setGaveUp(true)}>
-                Ver solução
+                {tr("Show solution", "Ver solução")}
               </Button>
             )}
           </div>
@@ -97,7 +99,7 @@ export function SqlPlayer({ data, itemId, day, onDone }: PlayerProps<SqlExercise
           ) : (
             <>
               <div className={`rounded-xl px-4 py-2.5 text-sm ${out.check?.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
-                {out.check?.ok ? "✓ Resultado certo." : `✗ ${out.check?.reason}`}
+                {out.check?.ok ? tr("✓ Correct result.", "✓ Resultado certo.") : `✗ ${tr("en", "pt") === "pt" ? out.check?.reasonPt : out.check?.reason}`}
               </div>
               {out.result && <ResultTable columns={out.result.columns} rows={out.result.rows} />}
             </>
@@ -108,7 +110,7 @@ export function SqlPlayer({ data, itemId, day, onDone }: PlayerProps<SqlExercise
       {(solved || gaveUp) && (
         <div className="space-y-4">
           <details data-enter open={gaveUp} className="rounded-xl border border-border p-4">
-            <summary className="cursor-pointer list-none font-mono text-[11px] uppercase tracking-[0.12em] text-faint">solução de referência</summary>
+            <summary className="cursor-pointer list-none font-mono text-[11px] uppercase tracking-[0.12em] text-faint">{tr("reference solution", "solução de referência")}</summary>
             <pre className="mt-3 overflow-x-auto rounded-xl bg-code-bg p-4 font-mono text-[13px] text-code-fg">{data.solution}</pre>
             {data.explanation && <Md className="mt-3 text-sm text-muted">{data.explanation}</Md>}
           </details>
@@ -120,6 +122,7 @@ export function SqlPlayer({ data, itemId, day, onDone }: PlayerProps<SqlExercise
 }
 
 function ResultTable({ columns, rows }: { columns: string[]; rows: unknown[][] }) {
+  const tr = useTr();
   return (
     <div className="max-h-72 overflow-auto rounded-xl border border-border">
       <table className="w-full font-mono text-[12px]">
@@ -144,7 +147,7 @@ function ResultTable({ columns, rows }: { columns: string[]; rows: unknown[][] }
           ))}
         </tbody>
       </table>
-      {rows.length > 50 && <div className="px-3 py-1 text-xs text-faint">… {rows.length - 50} linhas a mais</div>}
+      {rows.length > 50 && <div className="px-3 py-1 text-xs text-faint">… {rows.length - 50} {tr("more rows", "linhas a mais")}</div>}
     </div>
   );
 }

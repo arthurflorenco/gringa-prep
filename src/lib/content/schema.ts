@@ -9,6 +9,7 @@ export const AREAS = [
   "quality",
   "architecture",
   "ai",
+  "devops",
   "career",
 ] as const;
 
@@ -17,7 +18,9 @@ export type Lang = (typeof LANGS)[number];
 
 export const topicSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
+  /** Nome em inglês (principal). */
   name: z.string().min(2),
+  namePt: z.string().min(2),
   area: z.enum(AREAS),
   /** Quanto o tema aparece em entrevistas (3 = muito). */
   interviewWeight: z.union([z.literal(1), z.literal(2), z.literal(3)]),
@@ -245,7 +248,7 @@ export const REVIEW_ISSUE_KINDS = ["bug", "security", "performance", "readabilit
 export const reviewSchema = z.object({
   ...base,
   kind: z.literal("review"),
-  language: z.enum(["ts", "tsx", "js", "sql"]).default("ts"),
+  language: z.enum(["ts", "tsx", "js", "sql", "yaml", "dockerfile"]).default("ts"),
   /** Contexto do PR (ex.: "A teammate used AI to add an endpoint…"). */
   context: z.string().min(10),
   code: z.string().min(10),

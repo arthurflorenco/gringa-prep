@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getContent } from "@/lib/content";
 import { libraryOrder, nextInLibrary } from "@/lib/content/library-order";
-import { titleOf } from "@/lib/content/localize";
+import { titleOf, topicName } from "@/lib/content/localize";
+import { useTr, useUiLang } from "@/lib/use-ui-lang";
 import { recordAttempt } from "@/lib/db/actions";
 import { useContentLang } from "@/lib/use-content-lang";
 import { useProgress } from "@/lib/use-progress";
@@ -18,6 +19,8 @@ export function PracticeView({ id }: { id: string }) {
   const router = useRouter();
   const day = useToday();
   const lang = useContentLang();
+  const tr = useTr();
+  const uiLang = useUiLang();
   const progress = useProgress(day);
   const [toast, setToast] = useState<string | null>(null);
   const [allDone, setAllDone] = useState(false);
@@ -39,7 +42,7 @@ export function PracticeView({ id }: { id: string }) {
   const nextTitle = nextEx?.type === "exercise" ? titleOf(nextEx.exercise, lang) : null;
 
   const goNext = (target = nextId) => {
-    if (target) router.push(`/exercicio/${target}`);
+    if (target) router.push(`/exercise/${target}`);
     else setAllDone(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -47,18 +50,18 @@ export function PracticeView({ id }: { id: string }) {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-muted">
-        <Link href="/biblioteca" className="hover:text-fg">
-          ← biblioteca
+        <Link href="/library" className="hover:text-fg">
+          ← {tr("library", "biblioteca")}
         </Link>
         {topic && (
           <span className="text-faint">
-            · {topic.name}
+            · {topicName(topic, uiLang)}
             {posInTopic > 0 && ` · ${posInTopic}/${inTopic.length}`}
           </span>
         )}
         {nextTitle && (
-          <button onClick={() => goNext()} className="ml-auto truncate text-faint hover:text-fg" title="Saltar para o próximo">
-            saltar → {nextTitle}
+          <button onClick={() => goNext()} className="ml-auto truncate text-faint hover:text-fg" title={tr("Skip to the next one", "Saltar para o próximo")}>
+            {tr("skip", "saltar")} → {nextTitle}
           </button>
         )}
       </div>
@@ -71,12 +74,12 @@ export function PracticeView({ id }: { id: string }) {
 
       {allDone ? (
         <Card className="space-y-4 text-center">
-          <p className="font-serif text-3xl">Fizeste tudo o que há na biblioteca. 🎉</p>
-          <p className="text-sm text-muted">As revisões voltam no &quot;Hoje&quot; quando estiveres quase a esquecer.</p>
+          <p className="font-serif text-3xl">{tr("You did everything in the library. 🎉", "Fizeste tudo o que há na biblioteca. 🎉")}</p>
+          <p className="text-sm text-muted">{tr("Reviews come back in \"Today\" right before you forget.", "As revisões voltam no \"Hoje\" quando estiveres quase a esquecer.")}</p>
           <div className="flex justify-center gap-3">
-            <Button onClick={() => (setAllDone(false), setRound((r) => r + 1))}>Fazer de novo</Button>
+            <Button onClick={() => (setAllDone(false), setRound((r) => r + 1))}>{tr("Do it again", "Fazer de novo")}</Button>
             <Link href="/" className="inline-flex items-center rounded-full bg-fg px-4 py-2 text-sm text-bg">
-              Ir para Hoje →
+              {tr("Go to Today →", "Ir para Hoje →")}
             </Link>
           </div>
         </Card>
@@ -92,8 +95,8 @@ export function PracticeView({ id }: { id: string }) {
             const tTarget = target ? content.itemById.get(target) : undefined;
             setToast(
               tTarget?.type === "exercise"
-                ? `${r.correct || r.schedule === false ? "✓ Registado" : "↻ Fica para rever"} · a seguir: ${titleOf(tTarget.exercise, lang)}`
-                : "✓ Registado",
+                ? `${r.correct || r.schedule === false ? tr("✓ Saved", "✓ Registado") : tr("↻ Marked for review", "↻ Fica para rever")} · ${tr("next", "a seguir")}: ${titleOf(tTarget.exercise, lang)}`
+                : tr("✓ Saved", "✓ Registado"),
             );
             setTimeout(() => {
               setToast(null);

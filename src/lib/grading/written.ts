@@ -55,13 +55,18 @@ export function gradeWritten({
   rubricKeys,
   kind,
   lang,
+  ui = "en",
 }: {
   answer: string;
   rubric: string[];
   rubricKeys: string[][];
   kind: "concept" | "behavioral";
+  /** Idioma em que a pergunta foi feita (para detetar resposta no idioma errado). */
   lang: Lang;
+  /** Idioma das dicas (interface). */
+  ui?: Lang;
 }): WrittenGrade {
+  const tr = (en: string, pt: string) => (ui === "pt" ? pt : en);
   const text = normalize(answer);
   const words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
   const covered = rubricKeys.map((keys) =>
@@ -77,29 +82,29 @@ export function gradeWritten({
 
   const [min, max] = kind === "behavioral" ? [80, 350] : [35, 220];
   if (words > 0 && words < min)
-    tips.push({ kind: "length", text: `Curta demais (${words} palavras). Numa entrevista, desenvolve: explica o porquê e dá um exemplo — mira ${min}+ palavras.` });
-  if (words > max) tips.push({ kind: "length", text: `Longa demais (${words} palavras, ~${Math.round(words / 130)} min falados). Corta para o essencial: ~${max} palavras.` });
+    tips.push({ kind: "length", text: tr(`Too short (${words} words). In an interview, develop it: explain the why and give an example — aim for ${min}+ words.`, `Curta demais (${words} palavras). Numa entrevista, desenvolve: explica o porquê e dá um exemplo — mira ${min}+ palavras.`) });
+  if (words > max) tips.push({ kind: "length", text: tr(`Too long (${words} words, ~${Math.round(words / 130)} min spoken). Cut to the essentials: ~${max} words.`, `Longa demais (${words} palavras, ~${Math.round(words / 130)} min falados). Corta para o essencial: ~${max} palavras.`) });
 
   const fillers = FILLERS.filter((f) => count(text, [f]) > 0);
   if (count(text, FILLERS) >= 2)
-    tips.push({ kind: "filler", text: `Muletas que soam inseguras: ${fillers.map((f) => `"${f}"`).join(", ")}. Afirma direto: "X does Y because Z".` });
+    tips.push({ kind: "filler", text: tr(`Fillers that sound unsure: ${fillers.map((f) => `"${f}"`).join(", ")}. Say it directly: "X does Y because Z".`, `Muletas que soam inseguras: ${fillers.map((f) => `"${f}"`).join(", ")}. Afirma direto: "X does Y because Z".`) });
 
   const pt = count(text, PT_WORDS);
   const en = count(text, EN_WORDS);
   if (lang === "en" && words >= 10 && pt > en)
-    tips.push({ kind: "language", text: "Respondeste em português. Para a entrevista lá fora, tenta a mesma resposta em inglês — mesmo simples." });
+    tips.push({ kind: "language", text: tr("You answered in Portuguese. For interviews abroad, try the same answer in English — even a simple one.", "Respondeste em português. Para a entrevista lá fora, tenta a mesma resposta em inglês — mesmo simples.") });
 
   if (kind === "concept" && words >= 20 && !EXAMPLE.some((e) => text.includes(` ${normalize(e).trim()} `)))
-    tips.push({ kind: "example", text: 'Falta um exemplo concreto ("For example, in my project…"). É o que convence o entrevistador.' });
+    tips.push({ kind: "example", text: tr('Add a concrete example ("For example, in my project…"). That\'s what convinces the interviewer.', 'Falta um exemplo concreto ("For example, in my project…"). É o que convence o entrevistador.') });
 
   if (kind === "behavioral" && words > 0) {
     const first = count(text, ["i", "eu", "fiz", "decidi", "implementei"]);
     const we = count(text, ["we", "nos", "fizemos"]);
     const result = /\d/.test(answer) || ["result", "as a result", "reduced", "increased", "improved", "saved", "learned", "resultado", "reduzi", "aumentei", "melhorei", "aprendi"].some((k) => matchesKey(text, k));
     const situation = ["when", "project", "team", "company", "client", "quando", "projeto", "equipe", "empresa", "cliente"].some((k) => matchesKey(text, k));
-    if (!situation) tips.push({ kind: "star", text: "STAR — Situação: começa pelo contexto (onde, quando, qual era o problema)." });
-    if (first < 2 || we > first) tips.push({ kind: "star", text: 'STAR — Ação: fala do que **tu** fizeste ("I decided…, I built…"), não só "we".' });
-    if (!result) tips.push({ kind: "star", text: "STAR — Resultado: termina com o impacto, de preferência com um número (tempo, %, utilizadores) ou o que aprendeste." });
+    if (!situation) tips.push({ kind: "star", text: tr("STAR — Situation: start with the context (where, when, what the problem was).", "STAR — Situação: começa pelo contexto (onde, quando, qual era o problema).") });
+    if (first < 2 || we > first) tips.push({ kind: "star", text: tr('STAR — Action: talk about what **you** did ("I decided…, I built…"), not just "we".', 'STAR — Ação: fala do que **tu** fizeste ("I decided…, I built…"), não só "we".') });
+    if (!result) tips.push({ kind: "star", text: tr("STAR — Result: end with the impact, ideally a number (time, %, users) or what you learned.", "STAR — Resultado: termina com o impacto, de preferência com um número (tempo, %, utilizadores) ou o que aprendeste.") });
   }
 
   return { covered, score, rating: ratingFromScore(score), words, tips };

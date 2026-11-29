@@ -55,6 +55,8 @@ INSERT INTO comments VALUES
 INSERT INTO tags VALUES (1,'sql'),(2,'react'),(3,'security'),(4,'career');
 INSERT INTO post_tags VALUES (1,1),(2,1),(3,2),(4,2),(5,1),(5,3),(6,1);`,
   },
+  /** Base vazia: para projetos da Oficina que criam as próprias tabelas. */
+  empty: { tables: [], sql: "" },
 } as const;
 
 export type DatasetName = keyof typeof DATASETS;

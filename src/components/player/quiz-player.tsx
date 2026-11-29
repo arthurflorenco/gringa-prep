@@ -8,10 +8,12 @@ import { Button, Kbd } from "@/components/ui";
 import { useHotkeys } from "@/lib/use-hotkeys";
 import { pop } from "@/lib/use-enter";
 import type { PlayerProps } from "./types";
+import { useTr } from "@/lib/use-ui-lang";
 
 type Quiz = Extract<Exercise, { kind: "quiz" }>;
 
 export function QuizPlayer({ data, onDone }: PlayerProps<Quiz>) {
+  const tr = useTr();
   const [picked, setPicked] = useState<number | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const correct = picked === data.answerIndex;
@@ -61,12 +63,12 @@ export function QuizPlayer({ data, onDone }: PlayerProps<Quiz>) {
         <div ref={resultRef} data-enter className="space-y-4">
           <div className={`rounded-xl p-4 ${correct ? "bg-success-soft" : "bg-danger-soft"}`}>
             <div className={`mb-1 text-sm font-semibold ${correct ? "text-success" : "text-danger"}`}>
-              {correct ? "Certo." : "Ainda não."}
+              {correct ? tr("Correct.", "Certo.") : tr("Not quite.", "Ainda não.")}
             </div>
             <Md className="text-sm">{data.explanation}</Md>
           </div>
           <Button variant="primary" onClick={finish}>
-            {correct ? "Próximo" : "Entendi — revejo amanhã"} <Kbd>↵</Kbd>
+            {correct ? tr("Next", "Próximo") : tr("Got it — I'll review tomorrow", "Entendi — revejo amanhã")} <Kbd>↵</Kbd>
           </Button>
         </div>
       )}
