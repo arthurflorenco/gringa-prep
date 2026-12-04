@@ -37,13 +37,26 @@ describe("job packs", () => {
     expect(checkJobPacks(content).errors).toEqual([]);
   });
 
-  it("Prime IT covers Postgres, CI/CD, Kubernetes and an English stage", () => {
+  it("Prime IT prepares the client meeting: Python, Kedro, Postgres, CI/CD, Kubernetes, in English", () => {
     const pack = getJobPacks(content).find((p) => p.id === "prime-it")!;
     const plan = planFromPack(pack);
-    expect(plan.stages.map((s) => s.kind)).toEqual(["hr", "english", "technical", "practice", "ask"]);
+    expect(plan.stages.map((s) => s.kind)).toEqual(["english", "technical", "technical", "practice", "ask"]);
     const topics = new Set(plan.stages.flatMap((s) => s.items).map((id) => content.itemById.get(id)).map((i) => (i?.type === "exercise" ? i.exercise.topic : "")));
-    for (const t of ["postgres-advanced", "ci-cd", "kubernetes", "docker"]) expect(topics).toContain(t);
-    expect(plan.stages.find((s) => s.kind === "english")!.lang).toBe("en");
+    for (const t of ["python-basics", "python-backend", "data-pipelines", "postgres-advanced", "ci-cd", "kubernetes", "docker"]) expect(topics).toContain(t);
+    expect(plan.stages.every((s) => s.lang === "en")).toBe(true);
+    expect(pack.status?.steps.map((s) => s.state)).toEqual(["done", "current", "next"]);
+  });
+
+  it("GBT Solutions prepares the HR screening in Portuguese, then Java, Angular and testing", () => {
+    const pack = getJobPacks(content).find((p) => p.id === "gbt-solutions")!;
+    const plan = planFromPack(pack);
+    expect(plan.stages.map((s) => s.kind)).toEqual(["hr", "english", "technical", "practice", "ask"]);
+    expect(plan.stages[0].lang).toBe("pt");
+    const topics = new Set(plan.stages.flatMap((s) => s.items).map((id) => content.itemById.get(id)).map((i) => (i?.type === "exercise" ? i.exercise.topic : "")));
+    for (const t of ["pitch", "java-basics", "angular", "testing"]) expect(topics).toContain(t);
+    expect(pack.status?.steps.map((s) => s.state)).toEqual(["done", "current", "next", "next"]);
+    const ids = analyzeJob("Full Stack Engineer: +7 years Java, +7 years Angular, Jest, Spectator, Cypress. English mandatory.").skills.map((s) => s.skill.id);
+    expect(ids).toEqual(expect.arrayContaining(["java", "angular", "testing", "english"]));
   });
 });
 
@@ -88,7 +101,7 @@ describe("buildReport", () => {
     const r = buildReport(
       plan,
       [
-        { itemId: "docker-explain", stage: "technical", rating: 1, correct: false, score: 0.25, durationSec: 400, answer: "Docker packages the app with its dependencies so it runs the same way everywhere." },
+        { itemId: "py-rest-api-explain", stage: "technical", rating: 1, correct: false, score: 0.25, durationSec: 400, answer: "I would use FastAPI because it is fast and popular with many developers." },
         { itemId: "sqlp-top-per-category", stage: "practice", rating: 3, correct: true, score: 0.75, durationSec: 300 },
       ],
       content,
@@ -97,8 +110,8 @@ describe("buildReport", () => {
     expect(r.score).toBe(0.5);
     const tech = r.stages.find((s) => s.id === "technical")!;
     expect(tech).toMatchObject({ answered: 1, score: 0.25, overTime: 1 });
-    expect(r.missed[0].itemId).toBe("docker-explain");
+    expect(r.missed[0].itemId).toBe("py-rest-api-explain");
     expect(r.missed[0].points.length).toBeGreaterThan(0);
-    expect(r.weakest.map((w) => w.itemId)).toEqual(["docker-explain"]);
+    expect(r.weakest.map((w) => w.itemId)).toEqual(["py-rest-api-explain"]);
   });
 });

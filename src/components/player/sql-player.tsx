@@ -21,7 +21,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), {
 });
 
 /** SQL de verdade: a query corre no Postgres do browser e é comparada com o resultado esperado. */
-export function SqlPlayer({ data, itemId, day, onDone }: PlayerProps<SqlExercise>) {
+export function SqlPlayer({ data, itemId, day, onDone, onRetry }: PlayerProps<SqlExercise>) {
   const tr = useTr();
   const draftKey = `draft:${itemId}`;
   const [sql, setSql] = useState(() => (typeof window === "undefined" ? data.starter : (localStorage.getItem(draftKey) ?? data.starter)));
@@ -48,9 +48,9 @@ export function SqlPlayer({ data, itemId, day, onDone }: PlayerProps<SqlExercise
   useHotkeys({ "mod+enter": () => void run() });
 
   const auto = gaveUp ? Rating.Again : runs <= 1 && hints === 0 ? Rating.Easy : runs <= 3 && hints <= 1 ? Rating.Good : Rating.Hard;
-  const finish = () => {
+  const finish = (send = onDone) => {
     localStorage.removeItem(draftKey);
-    onDone({ rating: auto, correct: solved && !gaveUp, answer: sql });
+    send({ rating: auto, correct: solved && !gaveUp, answer: sql });
   };
 
   return (
@@ -114,7 +114,7 @@ export function SqlPlayer({ data, itemId, day, onDone }: PlayerProps<SqlExercise
             <pre className="mt-3 overflow-x-auto rounded-xl bg-code-bg p-4 font-mono text-[13px] text-code-fg">{data.solution}</pre>
             {data.explanation && <Md className="mt-3 text-sm text-muted">{data.explanation}</Md>}
           </details>
-          <AutoResult itemId={itemId} day={day} rating={auto} onContinue={finish} />
+          <AutoResult itemId={itemId} day={day} rating={auto} onContinue={() => finish()} onRetry={onRetry && (() => finish(onRetry))} />
         </div>
       )}
     </div>

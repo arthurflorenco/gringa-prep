@@ -56,7 +56,8 @@ export function JobView() {
 
   const pack = job.pack;
   // Só temas com exercícios; os primeiros são os principais de cada skill pedida.
-  const topics = topicsForSkills(job.skills).filter((t) => order.some((e) => e.topic === t));
+  // Um pacote pode pôr à frente os temas que mais contam para aquela entrevista (`focusTopics`).
+  const topics = [...new Set([...(pack?.focusTopics ?? []), ...topicsForSkills(job.skills)])].filter((t) => order.some((e) => e.topic === t));
   const TOPIC_LIMIT = 8;
   const shownTopics = allTopics ? topics : topics.slice(0, TOPIC_LIMIT);
   const uncovered = job.skills.map((s) => skillById.get(s)).filter((s) => s && s.topics.length === 0);
@@ -103,6 +104,27 @@ export function JobView() {
           </span>
         </div>
       </header>
+
+      {pack?.status && (
+        <section className="space-y-4 rounded-2xl border border-accent/40 bg-accent-soft/40 p-5">
+          <Label>{tr("where you are now", "onde estás agora")}</Label>
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
+            {pack.status.steps.map((st, i) => (
+              <li key={i} className="flex items-center gap-2">
+                {i > 0 && <span className="text-faint">→</span>}
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${
+                    st.state === "done" ? "bg-success-soft text-success" : st.state === "current" ? "bg-fg text-bg" : "border border-border text-muted"
+                  }`}
+                >
+                  {st.state === "done" ? "✓" : st.state === "current" ? "●" : "○"} {lang === "pt" ? pack.pt.status!.steps[i] : st.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <Md className="text-[15px]">{lang === "pt" ? pack.pt.status!.now : pack.status.now}</Md>
+        </section>
+      )}
 
       {pack ? (
         <section className="space-y-3">

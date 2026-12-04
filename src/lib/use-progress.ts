@@ -24,9 +24,12 @@ export function useProgress(today?: Day | null): Map<string, ItemProgress> | und
     for (const a of attempts) {
       const it = itemById.get(a.itemId);
       const lesson = it?.type === "exercise" && it.exercise.kind === "lesson";
+      const prev = out.get(a.itemId);
+      // No mesmo dia conta o pior resultado: errar e depois acertar continua "a rever".
+      const failedToday = prev?.lastDay === a.day && prev.status === "review";
       // delete + set: a ordem do Map fica a da tentativa mais recente (a última chave = o que fiz por último).
       out.delete(a.itemId);
-      out.set(a.itemId, { status: lesson || a.correct ? "done" : "review", lastDay: a.day });
+      out.set(a.itemId, { status: lesson || (a.correct && !failedToday) ? "done" : "review", lastDay: a.day });
     }
     if (today) {
       const limit = endOfDay(today).getTime();

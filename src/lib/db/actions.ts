@@ -1,8 +1,8 @@
-import { db, type AttemptRow, type SessionRow, type TopicLevel } from "./index";
+import { db, type AttemptRow, type CardRow, type SessionRow, type TopicLevel } from "./index";
 import { getContent } from "@/lib/content";
 import { buildDailySession } from "@/lib/daily/build-session";
 import { endOfDay, nowOn, type Day } from "@/lib/date";
-import { newCard, review, type Card } from "@/lib/srs";
+import { schedule, type ScheduledCard } from "@/lib/srs";
 import type { Grade } from "ts-fsrs";
 
 export interface Settings {
@@ -77,21 +77,47 @@ export interface RecordInput {
   schedule?: boolean;
 }
 
-/** Grava a tentativa e reagenda o card no FSRS. */
-export async function recordAttempt({ schedule = true, ...input }: RecordInput): Promise<Card | null> {
+/** Grava a tentativa e reagenda o card (FSRS + regras do dia: no mesmo dia conta a pior resposta). */
+export async function recordAttempt({ schedule: doSchedule = true, ...input }: RecordInput): Promise<ScheduledCard | null> {
   const now = nowOn(input.day);
   return db.transaction("rw", db.attempts, db.cards, async () => {
     const attempt: AttemptRow = { ...input, createdAt: now };
     await db.attempts.add(attempt);
-    if (!schedule) return null;
-    const existing = await db.cards.get(input.itemId);
-    const { itemId: _id, lastRating: _r, ...card } = existing ?? { ...newCard(now), itemId: input.itemId };
-    void _id;
-    void _r;
-    const next = review(card as Card, input.rating, now);
-    await db.cards.put({ ...next, itemId: input.itemId, lastRating: input.rating });
+    if (!doSchedule) return null;
+    const next = schedule(await db.cards.get(input.itemId), input.rating, now, input.day);
+    await db.cards.put({ ...next, itemId: input.itemId });
     return next;
   });
+}
+
+const isLesson = (itemId: string) => {
+  const it = getContent().itemById.get(itemId);
+  return it?.type === "exercise" && it.exercise.kind === "lesson";
+};
+
+/**
+ * Recalcula todos os cards a partir do histórico de tentativas, com as regras atuais.
+ * Usado na migração para as regras novas e depois de importar um backup.
+ */
+export async function rebuildCards() {
+  await db.transaction("rw", db.attempts, db.cards, async () => {
+    const attempts = await db.attempts.orderBy("id").toArray();
+    const cards = new Map<string, CardRow>();
+    for (const a of attempts) {
+      if (isLesson(a.itemId) || !getContent().itemById.has(a.itemId)) continue;
+      const next = schedule(cards.get(a.itemId), a.rating as Grade, new Date(a.createdAt), a.day);
+      cards.set(a.itemId, { ...next, itemId: a.itemId });
+    }
+    await db.cards.clear();
+    await db.cards.bulkPut([...cards.values()]);
+  });
+}
+
+/** Migração única para as regras novas de agendamento (corre ao abrir a app). */
+export async function migrateScheduling() {
+  if (await db.settings.get("srsV2")) return;
+  await rebuildCards();
+  await db.settings.put({ key: "srsV2", value: true });
 }
 
 /** Acrescenta mais um exercício novo à sessão de hoje ("Quero mais"). */
@@ -158,6 +184,7 @@ export async function importBackup(data: unknown) {
     await db.mocks.bulkPut((b.mocks ?? []).map((r) => reviveDates(r as Record<string, unknown>, ["startedAt", "finishedAt"])) as never);
     await db.workshop.bulkPut((b.workshop ?? []).map((r) => reviveDates(r as Record<string, unknown>, ["completedAt"])) as never);
   });
+  await rebuildCards();
 }
 
 export async function resetAll() {

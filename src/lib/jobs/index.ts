@@ -37,6 +37,9 @@ export function checkJobPacks(content: Content, raw = jobPacks): { packs: JobPac
       }
     if (pack.pt.questionsToAsk.length !== pack.questionsToAsk.length) errors.push(`job "${pack.id}": pt.questionsToAsk length differs`);
     if (pack.pt.tips.length !== pack.tips.length) errors.push(`job "${pack.id}": pt.tips length differs`);
+    for (const t of pack.focusTopics ?? []) if (!content.topicBySlug.has(t)) errors.push(`job "${pack.id}": unknown focus topic "${t}"`);
+    if (!!pack.status !== !!pack.pt.status || (pack.status && pack.pt.status!.steps.length !== pack.status.steps.length))
+      errors.push(`job "${pack.id}": pt.status must mirror status`);
     packs.push(pack);
   }
   return { packs, errors };

@@ -34,6 +34,14 @@ export function buildContent(raw = rawContent): Content {
       if (ex.issues.some((i) => i.line > lines)) errors.push(`exercise "${ex.id}": issue line out of range`);
       if (ex.pt.issues.length !== ex.issues.length) errors.push(`exercise "${ex.id}": pt.issues has ${ex.pt.issues.length}, en has ${ex.issues.length}`);
       if (new Set(ex.issues.map((i) => i.line)).size !== ex.issues.length) errors.push(`exercise "${ex.id}": two issues on the same line`);
+      const codeLines = ex.code.split("\n");
+      const issueLines = new Set(ex.issues.map((i) => i.line));
+      for (const iss of ex.issues) {
+        if (iss.fix === undefined) errors.push(`exercise "${ex.id}": issue on line ${iss.line} has no fix`);
+        else if (iss.fix === codeLines.slice(iss.line - 1, iss.line - 1 + iss.fixSpan).join("\n")) errors.push(`exercise "${ex.id}": fix for line ${iss.line} is the same as the original`);
+        if (iss.line - 1 + iss.fixSpan > codeLines.length) errors.push(`exercise "${ex.id}": fix span on line ${iss.line} goes past the end`);
+        for (let l = iss.line + 1; l < iss.line + iss.fixSpan; l++) if (issueLines.has(l)) errors.push(`exercise "${ex.id}": fix span on line ${iss.line} overlaps the issue on line ${l}`);
+      }
     }
     if ((ex.kind === "concept" || ex.kind === "behavioral") && ex.rubricKeys?.length !== ex.rubric.length)
       errors.push(`exercise "${ex.id}": rubricKeys has ${ex.rubricKeys?.length ?? "no"} entries, rubric has ${ex.rubric.length}`);

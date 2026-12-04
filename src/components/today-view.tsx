@@ -94,6 +94,9 @@ export function TodayView() {
             item={item}
             day={day}
             badge={entry.section === "review" ? tr("review", "revisão") : undefined}
+            onRetry={async (r) => {
+              await recordAttempt({ itemId: current, day, ...r });
+            }}
             onDone={async (r) => {
               await recordAttempt({ itemId: current, day, ...r });
               const next = entries.slice(idx + 1).find((e) => !done.has(e.itemId) && e.itemId !== current) ??

@@ -18,4 +18,6 @@ export interface PlayerProps<T> {
   lang: Lang;
   /** Muda o idioma deste item (botão EN | PT dentro dos vídeos). */
   onLangChange?: (lang: Lang) => void;
+  /** "Refazer exercício": grava esta tentativa e recomeça o exercício do zero (ausente = sem botão). */
+  onRetry?: (r: DoneResult) => void;
 }

@@ -21,6 +21,12 @@ import { exercises as careerJunior } from "./exercises/career-junior";
 import { exercises as devops } from "./exercises/devops";
 import { exercises as postgresAdvanced } from "./exercises/postgres-advanced";
 import { exercises as interviewConsultancy } from "./exercises/interview-consultancy";
+import { exercises as python } from "./exercises/python";
+import { exercises as dataPipelines } from "./exercises/data-pipelines";
+import { exercises as careerClient } from "./exercises/career-client";
+import { exercises as careerHr } from "./exercises/career-hr";
+import { exercises as java } from "./exercises/java";
+import { exercises as angular } from "./exercises/angular";
 import { lessons as week1 } from "./lessons/week1";
 import { lessons as week2 } from "./lessons/week2";
 import { lessons as week4 } from "./lessons/week4";
@@ -43,6 +49,7 @@ import { terms as devopsTerms } from "./glossary/devops";
 import { legacyPt, legacyTermLinesPt } from "./translations/pt";
 import { topics } from "./topics";
 import { rubricKeys } from "./grading/rubric-keys";
+import { reviewFixes } from "./exercises/review-fixes";
 import type { ExerciseInput, LegacyExerciseInput, LegacyTermInput, LessonDraftInput, TermInput } from "@/lib/content/schema";
 
 /** Exercícios antigos recebem o bloco `pt` do ficheiro de traduções. */
@@ -58,10 +65,25 @@ const withLinePt = (list: LegacyTermInput[]) => list.map((t) => ({ ...t, intervi
 const withKeys = (list: ExerciseInput[]) =>
   list.map((e) => ((e.kind === "concept" || e.kind === "behavioral") && !e.rubricKeys ? ({ ...e, rubricKeys: rubricKeys[e.id] } as ExerciseInput) : e));
 
+/** Code reviews sem `fix` inline recebem a correção de content/exercises/review-fixes.ts. */
+const withFixes = (list: ExerciseInput[]) =>
+  list.map((e) =>
+    e.kind === "review"
+      ? ({
+          ...e,
+          issues: e.issues.map((i) => {
+            if (i.fix !== undefined) return i;
+            const f = reviewFixes[e.id]?.[i.line];
+            return Array.isArray(f) ? { ...i, fix: f[0], fixSpan: f[1] } : { ...i, fix: f };
+          }),
+        } as ExerciseInput)
+      : e,
+  );
+
 /** Para adicionar um ficheiro novo, importe-o aqui. Aulas primeiro (ordem = ordem das aulas). */
 export const rawContent = {
   topics,
-  exercises: withKeys([
+  exercises: withFixes(withKeys([
     ...withReel([...week1, ...week2, ...week4, ...week5, ...week7, ...week8, ...devopsLessons]),
     ...basicsWeb,
     ...basicsJs,
@@ -81,6 +103,12 @@ export const rawContent = {
     ...devops,
     ...postgresAdvanced,
     ...interviewConsultancy,
-  ]),
+    ...python,
+    ...dataPipelines,
+    ...careerClient,
+    ...careerHr,
+    ...java,
+    ...angular,
+  ])),
   terms: [...basicTerms, ...withLinePt(legacyTerms), ...backendTerms, ...aiTerms, ...devopsTerms],
 };

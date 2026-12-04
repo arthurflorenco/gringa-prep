@@ -88,6 +88,9 @@ export function PracticeView({ id }: { id: string }) {
           key={`${id}-${round}`}
           item={item}
           day={day}
+          onRetry={async (r) => {
+            await recordAttempt({ itemId: id, day, ...r });
+          }}
           onDone={async (r) => {
             await recordAttempt({ itemId: id, day, ...r });
             // O progresso ainda não inclui esta tentativa: calcula o próximo tratando este como feito.

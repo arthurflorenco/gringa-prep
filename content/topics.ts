@@ -35,6 +35,7 @@ export const topics: Topic[] = [
 
   // Semana 6 — Next.js e layout
   { slug: "nextjs-rendering", name: "Next.js: server vs client, SSR and SSG", namePt: "Next.js: server vs client, SSR e SSG", area: "frontend", interviewWeight: 3, week: 6 },
+  { slug: "angular", name: "Angular for React developers", namePt: "Angular para quem vem de React", area: "frontend", interviewWeight: 2, week: 6 },
   { slug: "css-layout", name: "Tailwind and responsive layout", namePt: "Tailwind e layout responsivo", area: "frontend", interviewWeight: 2, week: 6 },
 
   // Semana 7 — Dados, back-end e segurança
@@ -45,6 +46,9 @@ export const topics: Topic[] = [
   { slug: "rls", name: "Row Level Security (Postgres/Supabase)", namePt: "Row Level Security (Postgres/Supabase)", area: "security", interviewWeight: 3, week: 7 },
   { slug: "web-security", name: "Web security (OWASP, tokens, secrets)", namePt: "Segurança web (OWASP, tokens, segredos)", area: "security", interviewWeight: 2, week: 7 },
   { slug: "db-indexes", name: "Indexes, pagination and EXPLAIN", namePt: "Índices, paginação e EXPLAIN", area: "backend", interviewWeight: 3, week: 7 },
+  { slug: "python-basics", name: "Python for JS/TS developers", namePt: "Python para quem vem de JS/TS", area: "backend", interviewWeight: 3, week: 7 },
+  { slug: "java-basics", name: "Java and Spring for TS developers", namePt: "Java e Spring para quem vem de TS", area: "backend", interviewWeight: 2, week: 7 },
+  { slug: "python-backend", name: "Python back-end: FastAPI, Pydantic, async, pytest", namePt: "Back-end em Python: FastAPI, Pydantic, async, pytest", area: "backend", interviewWeight: 2, week: 7 },
 
   // Semana 8 — Qualidade, arquitetura e IA
   { slug: "testing", name: "Testing (unit, integration, e2e)", namePt: "Testes (unitário, integração, e2e)", area: "quality", interviewWeight: 3, week: 8 },
@@ -60,4 +64,5 @@ export const topics: Topic[] = [
   { slug: "docker", name: "Docker: images, containers and Dockerfiles", namePt: "Docker: imagens, containers e Dockerfile", area: "devops", interviewWeight: 3, week: 8 },
   { slug: "ci-cd", name: "CI/CD: pipelines, GitHub Actions and deploys", namePt: "CI/CD: pipelines, GitHub Actions e deploy", area: "devops", interviewWeight: 3, week: 8 },
   { slug: "kubernetes", name: "Kubernetes: pods, deployments, services and debugging", namePt: "Kubernetes: pods, deployments, services e debug", area: "devops", interviewWeight: 3, week: 8 },
+  { slug: "data-pipelines", name: "Data pipelines: Kedro, ETL and idempotent loads", namePt: "Pipelines de dados: Kedro, ETL e cargas idempotentes", area: "backend", interviewWeight: 2, week: 8 },
 ];

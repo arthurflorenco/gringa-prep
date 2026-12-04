@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Lang, StudyItem } from "@/lib/content/schema";
 import type { Day } from "@/lib/date";
 import { getContent } from "@/lib/content";
@@ -45,12 +45,15 @@ export function ItemPlayer({
   item,
   day,
   onDone,
+  onRetry,
   badge,
   initialLang,
 }: {
   item: StudyItem;
   day: Day;
   onDone: (r: DoneResult) => void;
+  /** Grava a tentativa sem avançar; o player recomeça do zero (botão "Refazer exercício"). */
+  onRetry?: (r: DoneResult) => Promise<void> | void;
   badge?: string;
   /** Idioma em que o item abre (ex.: fase da entrevista em PT); o toggle continua a funcionar. */
   initialLang?: Lang;
@@ -66,7 +69,15 @@ export function ItemPlayer({
 
   const topicSlug = item.type === "term" ? item.term.topic : item.exercise.topic;
   const topic = getContent().topicBySlug.get(topicSlug);
-  const common = { itemId: item.id, day, onDone, lang, onLangChange: setOverride };
+  const [run, setRun] = useState(0);
+  const retry = onRetry
+    ? async (r: DoneResult) => {
+        await onRetry(r);
+        setRun((n) => n + 1);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    : undefined;
+  const common = { itemId: item.id, day, onDone, onRetry: retry, lang, onLangChange: setOverride };
   const ex = item.type === "exercise" ? localize(item.exercise, lang) : null;
 
   return (
@@ -83,6 +94,7 @@ export function ItemPlayer({
           {ex.title}
         </h1>
       )}
+      <Fragment key={run}>
       {item.type === "term" ? (
         <TermPlayer data={item.term} {...common} />
       ) : ex!.kind === "lesson" ? (
@@ -98,6 +110,7 @@ export function ItemPlayer({
       ) : (
         <WrittenPlayer data={ex as Extract<typeof ex, { kind: "concept" | "behavioral" }>} {...common} />
       )}
+      </Fragment>
     </div>
   );
 }

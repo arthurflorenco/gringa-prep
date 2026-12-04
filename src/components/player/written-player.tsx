@@ -40,7 +40,7 @@ function Timer({ seconds }: { seconds: number }) {
 }
 
 /** Conceito ou comportamental: escreve, e a resposta é corrigida automaticamente (rubrica + dicas de entrevista). */
-export function WrittenPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Written>) {
+export function WrittenPlayer({ data, itemId, day, onDone, onRetry, lang }: PlayerProps<Written>) {
   const tr = useTr();
   const draftKey = `draft:${itemId}`;
   const [answer, setAnswer] = useState(() => (typeof window === "undefined" ? "" : (localStorage.getItem(draftKey) ?? "")));
@@ -57,10 +57,10 @@ export function WrittenPlayer({ data, itemId, day, onDone, lang }: PlayerProps<W
   };
   useHotkeys({ "mod+enter": !grade && submit });
 
-  const finish = () => {
+  const finish = (send = onDone) => {
     if (!grade) return;
     localStorage.removeItem(draftKey);
-    onDone({ rating: grade.rating, correct: grade.rating >= Rating.Good, answer });
+    send({ rating: grade.rating, correct: grade.rating >= Rating.Good, answer });
   };
 
   const pct = grade ? Math.round(grade.score * 100) : 0;
@@ -145,7 +145,7 @@ export function WrittenPlayer({ data, itemId, day, onDone, lang }: PlayerProps<W
               <p className="mt-1">{data.followUp}</p>
             </div>
           )}
-          <AutoResult itemId={itemId} day={day} rating={grade.rating} onContinue={finish} />
+          <AutoResult itemId={itemId} day={day} rating={grade.rating} onContinue={() => finish()} onRetry={onRetry && (() => finish(onRetry))} />
         </>
       )}
     </div>

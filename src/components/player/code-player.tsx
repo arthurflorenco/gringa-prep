@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CodeExercise } from "@/lib/content/schema";
 import type { RunResult } from "@/lib/runner/harness";
 import { runInWorker } from "@/lib/runner/run-in-worker";
+import { pythonLoaded, runPythonInWorker } from "@/lib/python/run-python";
 import { Rating } from "@/lib/srs";
 import { Md } from "@/components/md";
 import { Button, Kbd, Label, Pill } from "@/components/ui";
@@ -19,7 +20,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), {
   loading: () => <div className="h-56 animate-pulse rounded-xl bg-code-bg" />,
 });
 
-export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExercise>) {
+export function CodePlayer({ data, itemId, day, onDone, onRetry }: PlayerProps<CodeExercise>) {
   const tr = useTr();
   const draftKey = `draft:${itemId}`;
   const [code, setCode] = useState(() => (typeof window === "undefined" ? data.starter : (localStorage.getItem(draftKey) ?? data.starter)));
@@ -29,6 +30,8 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
   const [hintsShown, setHintsShown] = useState(0);
   const [gaveUp, setGaveUp] = useState(false);
   const [solved, setSolved] = useState(false);
+  const [loadingPy, setLoadingPy] = useState(false);
+  const isPy = data.language === "python";
   const successRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,7 +41,9 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
   const run = async () => {
     if (running) return;
     setRunning(true);
-    const r = await runInWorker(code, data.tests);
+    setLoadingPy(isPy && !pythonLoaded());
+    const r = isPy ? await runPythonInWorker(code, data.tests) : await runInWorker(code, data.tests);
+    setLoadingPy(false);
     setResult(r);
     setRuns((n) => n + 1);
     setRunning(false);
@@ -50,9 +55,9 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
 
   useHotkeys({ "mod+enter": () => void run() });
 
-  const finish = (g: Rating) => {
+  const finish = (g: Rating, send = onDone) => {
     localStorage.removeItem(draftKey);
-    onDone({ rating: g as never, correct: solved && !gaveUp, answer: code });
+    send({ rating: g as never, correct: solved && !gaveUp, answer: code });
   };
 
   // Nota automática: desistiu → Errei; à 1ª sem dicas → Fácil; até 3 corridas → Bom; senão Difícil.
@@ -65,10 +70,10 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
       </div>
 
       <div data-enter className="space-y-3">
-        <CodeEditor value={code} onChange={setCode} onRun={() => void run()} />
+        <CodeEditor value={code} onChange={setCode} onRun={() => void run()} language={isPy ? "python" : "ts"} />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={run} disabled={running}>
-            {running ? tr("Running…", "A correr…") : tr("Run tests", "Correr testes")} <Kbd>⌘↵</Kbd>
+            {loadingPy ? tr("Loading Python (first time only)…", "A carregar o Python (só da 1ª vez)…") : running ? tr("Running…", "A correr…") : tr("Run tests", "Correr testes")} <Kbd>⌘↵</Kbd>
           </Button>
           {hintsShown < data.hints.length && !solved && (
             <Button variant="ghost" onClick={() => setHintsShown((n) => n + 1)}>
@@ -109,7 +114,7 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
               <li key={i} className="flex items-start gap-2.5 font-mono text-[13px]">
                 <span className={r.passed ? "text-success" : "text-danger"}>{r.passed ? "✓" : "✕"}</span>
                 <span className="flex-1">
-                  {r.hidden ? <span className="text-muted">teste oculto · {r.name}</span> : r.name}
+                  {r.hidden ? <span className="text-muted">{tr("hidden test", "teste oculto")} · {r.name}</span> : r.name}
                   {r.error && <span className="block text-xs text-danger/90">{r.error}</span>}
                 </span>
               </li>
@@ -134,17 +139,17 @@ export function CodePlayer({ data, itemId, day, onDone }: PlayerProps<CodeExerci
               {tr("reference solution", "solução de referência")}
             </summary>
             <div className="mt-3 space-y-3">
-              <CodeEditor value={data.solution} readOnly />
+              <CodeEditor value={data.solution} readOnly language={isPy ? "python" : "ts"} />
               {data.explanation && <Md className="text-sm text-muted">{data.explanation}</Md>}
             </div>
           </details>
-          <AutoResult itemId={itemId} day={day} rating={auto} onContinue={() => finish(auto)} />
+          <AutoResult itemId={itemId} day={day} rating={auto} onContinue={() => finish(auto)} onRetry={onRetry && (() => finish(auto, onRetry))} />
         </>
       )}
       {!solved && !gaveUp && runs === 0 && (
         <div className="flex gap-2 text-xs text-faint">
           <Pill>{data.tests.filter((t) => !t.hidden).length} {tr("visible tests", "testes visíveis")}</Pill>
-          <Pill>{data.tests.filter((t) => t.hidden).length} ocultos</Pill>
+          <Pill>{data.tests.filter((t) => t.hidden).length} {tr("hidden", "ocultos")}</Pill>
         </div>
       )}
     </div>

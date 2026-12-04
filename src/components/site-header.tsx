@@ -6,13 +6,17 @@ import { useEffect } from "react";
 import { useT } from "@/lib/i18n/ui";
 import { useTr, useUiLang } from "@/lib/use-ui-lang";
 import { migrateToEnglish } from "@/lib/use-content-lang";
+import { migrateScheduling } from "@/lib/db/actions";
 
 export function SiteHeader() {
   const pathname = usePathname();
   const t = useT();
   const lang = useUiLang();
   // Uma vez: a app passou a ser em inglês por omissão.
-  useEffect(() => migrateToEnglish(), []);
+  useEffect(() => {
+    migrateToEnglish();
+    void migrateScheduling();
+  }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);

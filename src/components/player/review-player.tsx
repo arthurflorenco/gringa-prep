@@ -19,11 +19,84 @@ const KIND_LABEL: Record<ReviewExercise["issues"][number]["kind"], [string, stri
   readability: ["readability", "legibilidade"],
 };
 
+/** Diff de uma correção: a linha errada a vermelho, o código certo a verde. */
+function FixDiff({ before, fix }: { before: string; fix: string }) {
+  const tr = useTr();
+  const after = fix === "" ? [] : fix.split("\n");
+  return (
+    <div className="mt-2 overflow-x-auto rounded-md border border-border font-mono text-[12px] leading-[1.6]">
+      {before.split("\n").map((b, i) => (
+        <div key={`b${i}`} className="whitespace-pre bg-danger-soft px-2 text-danger">
+          <span className="mr-2 select-none opacity-60">-</span>
+          {b || " "}
+        </div>
+      ))}
+      {after.length ? (
+        after.map((l, i) => (
+          <div key={i} className="whitespace-pre bg-success-soft px-2 text-success">
+            <span className="mr-2 select-none opacity-60">+</span>
+            {l || " "}
+          </div>
+        ))
+      ) : (
+        <div className="bg-success-soft px-2 font-sans text-success">{tr("(remove this line)", "(apagar esta linha)")}</div>
+      )}
+    </div>
+  );
+}
+
+/** O ficheiro inteiro corrigido: linhas trocadas a verde, as originais a vermelho e riscadas. */
+function FixedFile({ lines, fixes }: { lines: string[]; fixes: Map<number, { fix: string; span: number }> }) {
+  // Linhas cobertas por uma correção de várias linhas (a partir da linha da issue).
+  const covered = new Map<number, number>();
+  for (const [line, f] of fixes) for (let l = line; l < line + f.span; l++) covered.set(l, line);
+  return (
+    <div className="overflow-x-auto rounded-2xl bg-code-bg py-3 font-mono text-[13px] leading-[1.7] text-code-fg">
+      {lines.map((l, i) => {
+        const owner = covered.get(i + 1);
+        const isStart = owner === i + 1;
+        const fix = isStart ? fixes.get(i + 1)!.fix : undefined;
+        if (owner !== undefined && !isStart)
+          return (
+            <div key={i} className="whitespace-pre bg-danger/25 px-3 line-through decoration-danger/70">
+              <span className="mr-3 inline-block w-4 select-none text-right opacity-70">-</span>
+              {l || " "}
+            </div>
+          );
+        if (fix === undefined)
+          return (
+            <div key={i} className="whitespace-pre px-3">
+              <span className="mr-3 inline-block w-4 select-none text-right opacity-40"> </span>
+              {l || " "}
+            </div>
+          );
+        return (
+          <div key={i}>
+            <div className="whitespace-pre bg-danger/25 px-3 line-through decoration-danger/70">
+              <span className="mr-3 inline-block w-4 select-none text-right opacity-70">-</span>
+              {l || " "}
+            </div>
+            {fix.split("\n").map((f, j) =>
+              fix === "" ? null : (
+                <div key={j} className="whitespace-pre bg-success/25 px-3">
+                  <span className="mr-3 inline-block w-4 select-none text-right opacity-70">+</span>
+                  {f || " "}
+                </div>
+              ),
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Code review: clica nas linhas com problema; depois vê o que achou, o que faltou e o comentário a dizer. */
-export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<ReviewExercise>) {
+export function ReviewPlayer({ data, itemId, day, onDone, onRetry, lang }: PlayerProps<ReviewExercise>) {
   const tr = useTr();
   const [flagged, setFlagged] = useState<number[]>([]);
   const [grade, setGrade] = useState<ReviewGrade | null>(null);
+  const [showFixed, setShowFixed] = useState(false);
   const lines = data.code.split("\n");
   const issueAt = new Map(data.issues.map((i) => [i.line, i]));
   // Comentários sempre também em inglês (é o que se diz na entrevista).
@@ -74,6 +147,7 @@ export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Re
                 <div className="mx-3 my-1.5 rounded-lg bg-bg/90 px-3 py-2 font-sans text-[13px] leading-relaxed text-fg">
                   <Pill tone={issue.kind === "security" ? "danger" : issue.kind === "bug" ? "accent" : "neutral"}>{tr(...KIND_LABEL[issue.kind])}</Pill>{" "}
                   <Md className="mt-1 text-[13px]">{issue.comment}</Md>
+                  {issue.fix !== undefined && <FixDiff before={lines.slice(n - 1, n - 1 + issue.fixSpan).join("\n")} fix={issue.fix} />}
                 </div>
               )}
               {grade && state === "false" && <div className="mx-3 my-1 font-sans text-xs text-danger">{tr("This line was fine.", "Esta linha estava boa.")}</div>}
@@ -96,6 +170,12 @@ export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Re
             {grade.falsePositives.length > 0 && <span className="text-danger"> · {grade.falsePositives.length} {tr("good line(s) flagged", "linha(s) boa(s) marcada(s)")}</span>}
           </div>
           <div data-enter className="space-y-2">
+            <Button variant="ghost" onClick={() => setShowFixed((v) => !v)}>
+              {showFixed ? tr("Hide corrected code", "Esconder código corrigido") : tr("View corrected code", "Ver código corrigido")}
+            </Button>
+            {showFixed && <FixedFile lines={lines} fixes={new Map(data.issues.filter((i) => i.fix !== undefined).map((i) => [i.line, { fix: i.fix!, span: i.fixSpan }]))} />}
+          </div>
+          <div data-enter className="space-y-2">
             <Label>{tr("say the comment in English, as you would in the PR / interview", "diz o comentário em inglês, como farias no PR / na entrevista")}</Label>
             {enIssues.map((iss) => (
               <SpeakAlong key={iss.line} text={iss.comment} label={`${tr("line", "linha")} ${iss.line}`} compact />
@@ -106,6 +186,7 @@ export function ReviewPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Re
             day={day}
             rating={grade.rating}
             onContinue={() => onDone({ rating: grade.rating, correct: grade.score >= 0.6, answer: flagged.join(",") })}
+            onRetry={onRetry && (() => onRetry({ rating: grade.rating, correct: grade.score >= 0.6, answer: flagged.join(",") }))}
           />
           {lang === "pt" && <p className="text-xs text-faint">{tr("The comments above are in English on purpose — practise saying them.", "Os comentários acima estão em inglês de propósito — treina a dizê-los.")}</p>}
         </div>

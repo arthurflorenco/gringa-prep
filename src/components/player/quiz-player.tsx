@@ -12,7 +12,7 @@ import { useTr } from "@/lib/use-ui-lang";
 
 type Quiz = Extract<Exercise, { kind: "quiz" }>;
 
-export function QuizPlayer({ data, onDone }: PlayerProps<Quiz>) {
+export function QuizPlayer({ data, onDone, onRetry }: PlayerProps<Quiz>) {
   const tr = useTr();
   const [picked, setPicked] = useState<number | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -23,11 +23,12 @@ export function QuizPlayer({ data, onDone }: PlayerProps<Quiz>) {
     setPicked(i);
     requestAnimationFrame(() => pop(resultRef.current));
   };
-  const finish = () => picked !== null && onDone({ rating: correct ? Rating.Good : Rating.Again, correct, answer: data.options[picked] });
+  const finish = (send = onDone) => picked !== null && send({ rating: correct ? Rating.Good : Rating.Again, correct, answer: data.options[picked] });
 
   useHotkeys({
     ...Object.fromEntries(data.options.map((_, i) => [String(i + 1), picked === null ? () => pick(i) : undefined])),
-    enter: picked !== null && finish,
+    enter: picked !== null && (() => finish()),
+    r: picked !== null && !!onRetry && (() => finish(onRetry!)),
   });
 
   return (
@@ -67,9 +68,16 @@ export function QuizPlayer({ data, onDone }: PlayerProps<Quiz>) {
             </div>
             <Md className="text-sm">{data.explanation}</Md>
           </div>
-          <Button variant="primary" onClick={finish}>
-            {correct ? tr("Next", "Próximo") : tr("Got it — I'll review tomorrow", "Entendi — revejo amanhã")} <Kbd>↵</Kbd>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => finish()}>
+              {correct ? tr("Next", "Próximo") : tr("Got it — I'll review tomorrow", "Entendi — revejo amanhã")} <Kbd>↵</Kbd>
+            </Button>
+            {onRetry && (
+              <Button variant="ghost" onClick={() => finish(onRetry)} title={tr("Saves this attempt and starts the exercise again", "Grava esta tentativa e recomeça o exercício")}>
+                ↻ {tr("Redo exercise", "Refazer exercício")} <Kbd>R</Kbd>
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -1,13 +1,13 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { Card } from "@/lib/srs";
+import type { ScheduledCard } from "@/lib/srs";
 import type { Day } from "@/lib/date";
 
 export type Section = "lesson" | "review" | "terms" | "learn" | "practice" | "speak";
 export type TopicLevel = "weak" | "medium" | "strong";
 
-export interface CardRow extends Card {
+/** Card FSRS de um item + o estado das regras do dia (ver `schedule` em `src/lib/srs`). */
+export interface CardRow extends ScheduledCard {
   itemId: string;
-  lastRating?: number;
 }
 
 export interface AttemptRow {

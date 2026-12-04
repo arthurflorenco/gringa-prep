@@ -14,7 +14,7 @@ import type { PlayerProps } from "./types";
 import { useTr } from "@/lib/use-ui-lang";
 
 /** Termo técnico: escolhe a definição certa (corrigido automaticamente), depois a frase de entrevista. */
-export function TermPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Term>) {
+export function TermPlayer({ data, itemId, day, onDone, onRetry, lang }: PlayerProps<Term>) {
   const tr = useTr();
   const { terms, topicBySlug } = getContent();
   const { options, answerIndex } = useMemo(() => termOptions(data, terms, lang, (s) => topicBySlug.get(s)?.area), [data, terms, lang, topicBySlug]);
@@ -76,6 +76,7 @@ export function TermPlayer({ data, itemId, day, onDone, lang }: PlayerProps<Term
             day={day}
             rating={correct ? Rating.Good : Rating.Again}
             onContinue={() => onDone({ rating: correct ? Rating.Good : Rating.Again, correct, answer: options[picked] })}
+            onRetry={onRetry && (() => onRetry({ rating: correct ? Rating.Good : Rating.Again, correct, answer: options[picked] }))}
           />
         </div>
       )}

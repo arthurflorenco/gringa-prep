@@ -25,6 +25,13 @@ export const jobStageSchema = z.object({
 });
 export type JobStage = z.infer<typeof jobStageSchema>;
 
+/** Onde estás no processo real (ex.: triagem ✓ → técnica com o cliente → contratação). */
+const statusSchema = z.object({
+  steps: z.array(z.object({ label: s, state: z.enum(["done", "current", "next"]) })).min(2),
+  /** Markdown: o que fazer agora. */
+  now: s,
+});
+
 export const jobPackSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   company: s,
@@ -40,7 +47,17 @@ export const jobPackSchema = z.object({
   /** Perguntas para fazer no fim (EN — com áudio de pronúncia). */
   questionsToAsk: z.array(s).min(3),
   tips: z.array(s).min(2),
-  pt: z.object({ role: s, summary: s, about: s, questionsToAsk: z.array(s), tips: z.array(s) }),
+  status: statusSchema.optional(),
+  /** Temas mostrados primeiro em "O que estudar" (pela ordem de prioridade). */
+  focusTopics: z.array(s).optional(),
+  pt: z.object({
+    role: s,
+    summary: s,
+    about: s,
+    questionsToAsk: z.array(s),
+    tips: z.array(s),
+    status: z.object({ steps: z.array(s), now: s }).optional(),
+  }),
 });
 export type JobPack = z.infer<typeof jobPackSchema>;
 export type JobPackInput = z.input<typeof jobPackSchema>;

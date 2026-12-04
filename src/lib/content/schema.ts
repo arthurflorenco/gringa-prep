@@ -91,7 +91,8 @@ export const codeTestSchema = z.object({
 export const codeSchema = z.object({
   ...base,
   kind: z.literal("code"),
-  language: z.enum(["ts", "js"]).default("ts"),
+  /** "python" corre no Pyodide (src/lib/python); os testes são código Python com `assert`/`eq()`. */
+  language: z.enum(["ts", "js", "python"]).default("ts"),
   starter: z.string(),
   solution: z.string(),
   tests: z.array(codeTestSchema).min(1),
@@ -248,12 +249,22 @@ export const REVIEW_ISSUE_KINDS = ["bug", "security", "performance", "readabilit
 export const reviewSchema = z.object({
   ...base,
   kind: z.literal("review"),
-  language: z.enum(["ts", "tsx", "js", "sql", "yaml", "dockerfile"]).default("ts"),
+  language: z.enum(["ts", "tsx", "js", "sql", "yaml", "dockerfile", "python", "java"]).default("ts"),
   /** Contexto do PR (ex.: "A teammate used AI to add an endpoint…"). */
   context: z.string().min(10),
   code: z.string().min(10),
   issues: z
-    .array(z.object({ line: z.number().int().min(1), kind: z.enum(REVIEW_ISSUE_KINDS), comment: z.string().min(10) }))
+    .array(
+      z.object({
+        line: z.number().int().min(1),
+        kind: z.enum(REVIEW_ISSUE_KINDS),
+        comment: z.string().min(10),
+        /** Código corrigido que substitui a linha ("" = apagar). Opcional no ficheiro (vem de review-fixes.ts); buildContent exige. */
+        fix: z.string().optional(),
+        /** Quantas linhas (a partir de `line`) a correção substitui. */
+        fixSpan: z.number().int().min(1).max(10).default(1),
+      }),
+    )
     .min(1)
     .max(6),
   pt: z.object({
